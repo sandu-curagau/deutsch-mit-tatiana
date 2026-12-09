@@ -75,7 +75,7 @@ export function Quiz({items,title,back,minutes,lesson,test,activity,onRestart,on
     <section className="panel quiz-card">
       <div className="quiz-meta"><Tag>{t(q.skill)}</Tag><span>{index+1} {t('de','von')} {items.length}</span>{minutes&&<span className="timer"><Timer size={17}/>{Math.floor(remaining/60)}:{String(remaining%60).padStart(2,'0')}</span>}</div>
       <Bar value={100*(index+Number(!!checked))/items.length} label={t("Exercícios respondidos")}/>
-      <h2 ref={nextHeading} tabIndex={-1} lang={activity?'de':undefined}>{t(q.prompt)}</h2>
+      <h2 ref={nextHeading} tabIndex={-1} lang={q.promptLocale?localeTag(q.promptLocale):activity?'de':undefined}>{q.promptLocale?q.prompt:t(q.prompt)}</h2>
       {q.stem&&<p className="quiz-stem" lang={a2?'de':undefined}>{t(q.stem)}</p>}
       {q.audio&&<div className="actions"><Sound text={q.audio} label={t("Ouvir o enunciado")}/><Sound text={q.audio} rate={0.65} label={t("Ouvir devagar")}/></div>}
       {q.options?<div className="quiz-options">{q.options.map((option,i)=><button key={option} lang={a2?'de':undefined} disabled={!!checked} className={'choice '+(checked?option===q.answer?'right':option===input?'incorrect':'':'')} onClick={()=>check(option)}><span className="choice-key">{String.fromCharCode(65+i)}</span>{choiceText(option)}{checked&&option===q.answer&&<Check size={19}/>}</button>)}</div>

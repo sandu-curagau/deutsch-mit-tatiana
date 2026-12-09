@@ -1,5 +1,5 @@
 import { shuffle, normalise } from './language'
-import type { Skill } from './storage'
+import type { Locale, Skill } from './storage'
 import type { Entry } from './data/vocabulary'
 import { grammar, type Grammar } from './data/grammar'
 import type { Lesson } from './data/courses'
@@ -7,7 +7,7 @@ import { wordsForLesson } from './curriculum'
 import { reading, sentenceCorrections } from './data/reading'
 
 export type Question = {
-  id:string; skill:Skill; prompt:string; explanation:string; answer:string; audio?:string; stem?:string;
+  id:string; skill:Skill; prompt:string; promptLocale?:Locale; explanation:string; answer:string; audio?:string; stem?:string;
   options?:string[]; accepted?:string[]; order?:string[]; reveal?:string; exactCase?:boolean; explanationDE?:string; requireCase?:boolean
 }
 export type Mode='mixed'|'vocab'|'listen'|'dictation'|'writing'|'grammar'|'order'|'articles'|'reading'|'correction'

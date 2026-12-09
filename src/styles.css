@@ -201,6 +201,13 @@ svg { flex-shrink: 0; }
 .classroom-student summary::-webkit-details-marker { display: none; }
 .classroom-student summary:hover,.classroom-student[open] > summary { background: var(--hover); border-radius: 8px; }
 .classroom-student .tag { white-space: nowrap; }
+.classroom-student-name { display: grid; overflow-wrap: anywhere; }
+.classroom-pending { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(240px,100%),1fr)); gap: 7px; padding: 0; list-style: none; }
+.classroom-pending li { display: grid; gap: 2px; padding: 9px; border: 1px solid var(--border); border-radius: 8px; overflow-wrap: anywhere; }
+.classroom-pending select { min-width: 0; width: 100%; }
+.classroom-roster-edit summary { cursor: pointer; color: var(--blue-ink); font-weight: 760; }
+.classroom-roster-edit > p { margin: 7px 0; color: var(--muted); font-size: 14px; }
+.classroom-roster-edit textarea { width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; resize: vertical; }
 .classroom-report-wrap { padding: 10px; }
 .report-id { overflow-wrap: anywhere; }
 .classroom-report { display: grid; gap: 6px; padding: 12px; background: var(--hover); border-radius: 8px; color: var(--muted); font-size: 14px; }

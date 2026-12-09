@@ -2,7 +2,7 @@ import { a2Questions, a2Units } from './data/a2'
 import { challengeThemes } from './data/challenges'
 import { lessons } from './data/courses'
 import { normalise } from './language'
-import { goalValue, goalLimits, skills, type Goal, type Progress, type Skill } from './storage'
+import { goalValue, goalLimits, skills, type Goal, type Locale, type Progress, type Skill } from './storage'
 import { maxProfileNameLength, profileIdPattern, type Profile } from './profiles'
 import type { Question } from './questions'
 
@@ -11,7 +11,7 @@ export const classroomBank=[
   ...a2Units.map(unit=>({id:unit.id,title:unit.title,level:'A2',questions:a2Questions(unit)})),
 ]
 export const maxCustomQuestions=5
-export type CustomQuestion={prompt:string;correct:string;wrong1:string;wrong2:string;why:string}
+export type CustomQuestion={prompt:string;promptLocale?:Locale;correct:string;wrong1:string;wrong2:string;why:string}
 type AssignmentContent={bank:string;questions?:never}|{bank?:never;questions:CustomQuestion[]}
 export type Assignment={v:1;id:string;title:string;due:string}&AssignmentContent
 export type SavedAssignment={value:Assignment;token:string;owned:boolean}
@@ -39,6 +39,7 @@ export const customLimits={prompt:180,correct:85,wrong1:85,wrong2:85,why:240} as
 
 export function validCustomQuestion(value:unknown):value is CustomQuestion {
   if(!record(value)||!Object.entries(customLimits).every(([key,limit])=>cappedText(value[key],limit)))return false
+  if(value.promptLocale!==undefined&&value.promptLocale!=='pt'&&value.promptLocale!=='de')return false
   return new Set([value.correct,value.wrong1,value.wrong2].map(option=>normalise(String(option)))).size===3
 }
 
@@ -55,7 +56,7 @@ export function assignmentFromToken(token:string):Assignment|null {
     }
     if(data.bank===undefined&&Array.isArray(data.questions)&&data.questions.length>=1&&
       data.questions.length<=maxCustomQuestions&&data.questions.every(validCustomQuestion)) {
-      return {...fields,questions:data.questions.map(({prompt,correct,wrong1,wrong2,why})=>({prompt,correct,wrong1,wrong2,why}))}
+      return {...fields,questions:data.questions.map(({prompt,promptLocale,correct,wrong1,wrong2,why})=>({prompt,...(promptLocale&&{promptLocale}),correct,wrong1,wrong2,why}))}
     }
   } catch {}
   return null
@@ -70,7 +71,7 @@ export function assignmentToken(value:Assignment) {
 export function assignmentQuestions(value:Assignment):Question[] {
   if(!value.questions)return classroomBank.find(item=>item.id===value.bank)?.questions??[]
   return value.questions.map((question,index)=>({
-    id:`auftrag-${value.id}-${index+1}`,skill:'vocabulário',prompt:question.prompt,
+    id:`auftrag-${value.id}-${index+1}`,skill:'vocabulário',prompt:question.prompt,promptLocale:question.promptLocale??'de',
     options:[question.correct,question.wrong1,question.wrong2],answer:question.correct,
     explanation:question.why,
   }))
@@ -177,4 +178,8 @@ export function removeClassReport(studentId:string) {
   const next=readClassReports().filter(report=>report.studentId!==studentId)
   localStorage.setItem(reportKey,JSON.stringify(next))
   return next
+}
+
+export function newestReportsFirst(reports:ClassReport[]) {
+  return [...reports].sort((a,b)=>b.exportedAt-a.exportedAt)
 }

@@ -14,7 +14,7 @@ const shortMeasures={
   lessons:['Total de aulas concluídas','Abgeschlossene Lektionen insgesamt'],
 } as const
 export function ProfilePage(){
-  const {profile,progress,update,editProfile,alert}=useApp()
+  const {profile,progress,update,editProfile,go,alert}=useApp()
   const t=useT()
   const [kind,setKind]=useState<Goal['kind']>(progress.goal?.kind??'days')
   const [target,setTarget]=useState(String(progress.goal?.target??3))
@@ -54,6 +54,17 @@ export function ProfilePage(){
         <AvatarPicker selected={currentAvatar.id} heading="avatar-heading" onSelect={id=>{if(!editProfile({avatar:id}))storageError()}}/>
         <p>{t(...localDataMessage)}</p>
         <a href={href('definicoes')} className="text-button">{t('Cópia de segurança nas Definições','Sicherung in den Einstellungen')} <ArrowRight size={17}/></a>
+        <details className="classroom-roster-edit">
+          <summary>{t('Área da professora','Bereich für die Lehrkraft')}</summary>
+          <p>{t('Muda as ferramentas disponíveis neste perfil. Os dados continuam guardados neste navegador.','Wechsle die Funktionen dieses Profils. Die Daten bleiben in diesem Browser gespeichert.')}</p>
+          <button type="button" className="button outline" onClick={()=>{
+            const teacher=!profile.teacher
+            if(!editProfile({teacher})){storageError();return}
+            if(teacher)go('sala-professora')
+          }}>
+            {profile.teacher?t('Voltar ao modo de aluno','Zur Ansicht für Lernende zurückkehren'):t('Ativar área da professora','Bereich für die Lehrkraft aktivieren')}
+          </button>
+        </details>
       </section>
       <div>
         <GoalProgress/>

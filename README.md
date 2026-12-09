@@ -18,7 +18,11 @@ Abre [Deutsch mit Tatiana](http://127.0.0.1:4317/). O modo de produção ativa o
 
 No primeiro acesso, escolhe um nome e um avatar. Cada navegador tem um perfil e um ID próprio. Ao atualizar a partir de uma versão anterior, podes trazer o progresso do último perfil usado nesse navegador para o novo perfil. Em **Definições**, podes guardar uma cópia de segurança e importá-la noutro navegador.
 
-Em **O meu perfil**, usa **Descarregar resumo para a professora** e envia-lhe o ficheiro JSON. O resumo inclui o nome e o ID do aluno. A opção **Usar a área da professora** está disponível na criação do perfil. Nesse painel, usa **Importar resumos** para carregar um ou vários ficheiros e consultar o resumo mais recente de cada ID.
+Em **O meu perfil**, usa **Descarregar resumo para a professora** e envia-lhe o ficheiro JSON. O resumo inclui o nome e o ID do aluno. A área da professora pode ser ativada na criação do perfil ou em **O meu perfil → Área da professora**.
+
+No painel, usa **Importar resumos** para carregar um ou vários ficheiros. Cada ID fica com o último resumo recebido pela data de geração, e os mais recentes aparecem primeiro. Em **Quem falta enviar**, guarda a lista da turma com um nome por linha. Podes indicar uma data mínima e associar manualmente um resumo se o nome no ficheiro for diferente ou repetido.
+
+Em **Gerir desafios**, a professora pode usar exercícios da aplicação ou escrever perguntas em português ou alemão. **Copiar link** gera um convite para os alunos. O fragmento do URL transporta um JSON codificado em Base64URL, com o identificador dos exercícios da aplicação ou com as perguntas e soluções escritas pela professora. As respostas e o progresso ficam no navegador do aluno.
 
 A meta pode medir dias de estudo ou respostas certas na semana, a contar de segunda-feira, ou o total de aulas concluídas. Os desafios incluem 20 tarefas em alemão e uma seleção diária de quatro perguntas. Cada tarefa tem uma resposta modelo e uma explicação em português e em alemão. As explicações das respostas erradas também aparecem na página **Os meus erros**.
 

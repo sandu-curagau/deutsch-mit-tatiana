@@ -4,7 +4,8 @@ import { challengeThemes, dailyChallenge } from '../src/data/challenges'
 import { checkAnswer } from '../src/questions'
 import { profileIdPattern, type Profile } from '../src/profiles'
 import { dateKey, freshProgress, goalValue, parseProgress, updatePractice } from '../src/storage'
-import { assignmentActivity, assignmentFromToken, assignmentQuestions, assignmentToken, classReport, parseClassReport, type Assignment } from '../src/classroom'
+import { assignmentActivity, assignmentFromToken, assignmentQuestions, assignmentToken, classReport, newestReportsFirst, parseClassReport, type Assignment, type ClassReport } from '../src/classroom'
+import { matchRosterReports, rosterStatus, updateRosterNames, type TeacherRoster } from '../src/teacher-roster'
 
 test('desafios da professora viajam no link e preservam caracteres alemães e portugueses',()=>{
   const id='6f8b263d-4362-46ee-bdf8-cbaf502d7cf1'
@@ -16,9 +17,29 @@ test('desafios da professora viajam no link e preservam caracteres alemães e po
   const decoded=assignmentFromToken(token)
   assert.deepEqual(decoded,custom)
   assert.equal(assignmentQuestions(decoded!)[0].answer,'Gleich um die Ecke.')
+  const portuguese:Assignment={...custom,questions:[{...custom.questions![0],prompt:'Onde fica a estação?',promptLocale:'pt'}]}
+  assert.deepEqual(assignmentFromToken(assignmentToken(portuguese)),portuguese)
+  assert.equal(assignmentQuestions(portuguese)[0].promptLocale,'pt')
   assert.equal(assignmentFromToken(assignmentToken({...custom,due:'2026-02-31'})),null)
   assert.equal(assignmentFromToken(assignmentToken({...custom,questions:[{...custom.questions![0],wrong1:'gleich um die Ecke'}]})),null)
   assert.equal(assignmentFromToken(token+'%'),null)
+})
+
+test('a lista da turma segue o ID, distingue homónimos e compara a data dos resumos',()=>{
+  const report:ClassReport={v:1,studentId:'tatiana',studentName:'Tatiana',exportedAt:+new Date(2026,11,9,12),
+    a1:0,a2:0,lessons:0,minutes:0,daysThisWeek:0,scores:{},assignments:{}}
+  const base:TeacherRoster={students:[{id:crypto.randomUUID(),name:'Tatiana'},{id:crypto.randomUUID(),name:'Ana B.'}],since:''}
+  const other={...report,studentId:'ana1',studentName:'Ana B.',exportedAt:+new Date(2026,11,10,12)}
+  const duplicate={...other,studentId:'ana2'}
+  const linked=matchRosterReports(base,[report,other,duplicate])
+  assert.equal(linked.students[0].reportId,'tatiana')
+  assert.equal(linked.students[1].reportId,undefined)
+  assert.deepEqual(rosterStatus(linked,[report,other,duplicate]).map(item=>item.status),['received','review'])
+  const renamed={...report,studentName:'Tati'}
+  assert.equal(rosterStatus({...linked,since:'2026-12-10'},[renamed])[0].status,'outdated')
+  assert.equal(rosterStatus(linked,[renamed])[0].status,'received')
+  assert.equal(updateRosterNames(linked,['Tatiana ','Ana B.']).students[0].reportId,'tatiana')
+  assert.deepEqual(newestReportsFirst([renamed,other]).map(item=>item.studentId),['ana1','tatiana'])
 })
 
 test('resumos transportam contagens e entregas e validam a identidade do perfil',()=>{

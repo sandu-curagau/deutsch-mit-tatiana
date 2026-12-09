@@ -85,7 +85,7 @@ function App(){
   },[])
   if(profile) {
     const id=profile.id
-    function editProfile(patch:Partial<Pick<Profile,'name'|'avatar'>>) {
+    function editProfile(patch:Partial<ProfileDraft>) {
       const current=loadLocalProfile()
       if(!current||current.id!==id)return false
       const next={...current,...patch}
@@ -108,7 +108,7 @@ function App(){
   }
   return <ProfileSetup legacy={legacy} create={create}/>
 }
-type ClassProps={profile:Profile;editProfile:(patch:Partial<Pick<Profile,'name'|'avatar'>>)=>boolean}
+type ClassProps={profile:Profile;editProfile:(patch:Partial<ProfileDraft>)=>boolean}
 function ProfileApp(props:ClassProps){
   const [prefs,setPrefsState]=useState(()=>loadPreferences(props.profile.id))
   const latestPrefs=useRef(prefs)

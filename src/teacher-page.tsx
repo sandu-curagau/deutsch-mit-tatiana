@@ -3,15 +3,17 @@ import { ArrowRight, BookOpen, ClipboardList, Copy, GraduationCap, ListPlus, Sea
 import { Avatar, avatarFor } from './avatars'
 import { dueLabel } from './assigned-challenge'
 import { Bar, Tag, href, useApp } from './components'
-import { assignmentRoute, assignmentToken, classroomBank, customLimits, importClassReports, maxCustomQuestions,
+import { assignmentRoute, assignmentToken, classroomBank, customLimits, importClassReports, maxCustomQuestions, newestReportsFirst,
   parseClassReport, readAssignments, readClassReports, rememberAssignment, removeClassReport, validCustomQuestion,
   type Assignment, type ClassReport, type CustomQuestion, type SavedAssignment } from './classroom'
 import { a2Units } from './data/a2'
 import { localeTag, useLocale, useT } from './i18n'
+import { TeacherRosterPanel } from './teacher-roster-panel'
+import { loadTeacherRoster, matchRosterReports, matchStudentName, saveTeacherRoster, type TeacherRoster } from './teacher-roster'
 
-const blankQuestion:CustomQuestion={prompt:'',correct:'',wrong1:'',wrong2:'',why:''}
-const fieldLabels:Record<keyof CustomQuestion,readonly [string,string]> = {
-  prompt:['Pergunta em alemão','Frage auf Deutsch'],
+const blankQuestion:CustomQuestion={prompt:'',promptLocale:'de',correct:'',wrong1:'',wrong2:'',why:''}
+const fieldLabels:Record<keyof typeof customLimits,readonly [string,string]> = {
+  prompt:['Pergunta','Frage'],
   correct:['Resposta certa','Richtige Antwort'],
   wrong1:['Primeira opção errada','Erste falsche Antwort'],
   wrong2:['Segunda opção errada','Zweite falsche Antwort'],
@@ -22,6 +24,7 @@ export function TeacherPage() {
   const t=useT(),locale=useLocale()
   const {profile}=useApp()
   const [received,setReceived]=useState(readClassReports)
+  const [roster,setRoster]=useState(loadTeacherRoster)
   const [assignments,setAssignments]=useState(()=>readAssignments().filter(item=>item.owned))
   const [tracked,setTracked]=useState(()=>assignments[0]?.value.id??'')
   const [query,setQuery]=useState('')
@@ -30,10 +33,19 @@ export function TeacherPage() {
   const importButton=useRef<HTMLButtonElement>(null)
   const filePicker=useRef<HTMLInputElement>(null)
 
-  const match=(value:string)=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase()
-  const search=match(query.trim())
-  const shown=received.filter(report=>match(report.studentName).includes(search)||report.studentId.includes(search))
+  const search=matchStudentName(query)
+  const ordered=newestReportsFirst(received)
+  const shown=ordered.filter(report=>matchStudentName(report.studentName).includes(search)||report.studentId.includes(search))
   const completed=tracked?received.filter(report=>report.assignments[tracked]).length:0
+  const formatDate=(timestamp:number)=>new Date(timestamp).toLocaleDateString(localeTag(locale))
+
+  function changeRoster(next:TeacherRoster) {
+    try {saveTeacherRoster(next);setRoster(next);return true}
+    catch {
+      setReportStatus(t('O navegador não conseguiu guardar a lista da turma.','Der Browser konnte die Liste der Lerngruppe nicht speichern.'))
+      return false
+    }
+  }
 
   async function importFiles(files:File[]) {
     const outcome=await Promise.all(files.map(async file=>{
@@ -42,11 +54,16 @@ export function TeacherPage() {
     }))
     const valid=outcome.filter(report=>report!==null)
     try {
-      if(valid.length)setReceived(importClassReports(valid))
+      const reports=valid.length?importClassReports(valid):received
+      if(valid.length)setReceived(reports)
       const invalid=files.length-valid.length
       const readLabel=valid.length===1?t('1 resumo lido','1 Bericht gelesen'):t(`${valid.length} resumos lidos`,`${valid.length} Berichte gelesen`)
       const invalidLabel=invalid===1?t(' · 1 ficheiro inválido',' · 1 ungültige Datei'):t(` · ${invalid} ficheiros inválidos`,` · ${invalid} ungültige Dateien`)
       setReportStatus(readLabel+(invalid?invalidLabel:''))
+      const currentRoster=loadTeacherRoster()
+      const next=matchRosterReports(currentRoster,reports)
+      if(next!==currentRoster)changeRoster(next)
+      else setRoster(currentRoster)
     } catch {setReportStatus(t('O navegador não conseguiu guardar os resumos.','Der Browser konnte die Berichte nicht speichern.'))}
   }
 
@@ -80,7 +97,8 @@ export function TeacherPage() {
       }}/>
       <section className="panel standard-panel">
         <div className="panel-title"><span className="feature-icon amber"><ClipboardList size={22}/></span><h2>{t('Desafios criados','Erstellte Aufgaben')}</h2></div>
-        <p>{t('Partilha o link com a turma. Depois de responderem, os alunos podem enviar-te os seus resumos.','Teile den Link mit deiner Gruppe. Nach dem Bearbeiten können dir die Lernenden ihre Berichte schicken.')}</p>
+        <p>{t('Partilha o link com a turma. O link leva as perguntas e as soluções para o navegador corrigir o exercício. Os alunos enviam-te o resultado pelo resumo.',
+          'Teile den Link mit deiner Gruppe. Der Link enthält die Fragen und Lösungen, damit der Browser die Antworten prüfen kann. Die Lernenden schicken dir ihre Ergebnisse im Kurzbericht.')}</p>
         {assignments.length?assignments.map(entry=><AssignmentShare key={entry.value.id} entry={entry} onTrack={()=>{setTracked(entry.value.id);setTab('progress')}}/>):
           <p>{t('O primeiro desafio aparece aqui depois de o criares.','Deine erste Aufgabe erscheint hier, sobald du sie erstellt hast.')}</p>}
       </section>
@@ -90,10 +108,11 @@ export function TeacherPage() {
         <div className="panel"><BookOpen size={21}/><span><b>{received.reduce((total,report)=>total+report.lessons,0)}</b><small>{t('aulas concluídas nos resumos','abgeschlossene Lektionen laut Berichten')}</small></span></div>
         <div className="panel"><ClipboardList size={21}/><span><b>{tracked?completed:assignments.length}</b><small>{tracked?t('resultados do desafio selecionado','Ergebnisse zur ausgewählten Aufgabe'):t('desafios criados','erstellte Aufgaben')}</small></span></div>
       </div>
+      <TeacherRosterPanel roster={roster} reports={ordered} onChange={next=>changeRoster(matchRosterReports(next,received))}/>
       <section className="panel standard-panel">
         <div className="heading-line">
           <div><h2>{t('Progresso por aluno','Fortschritt pro Person')}</h2>
-            <p>{t('Importa um ou vários ficheiros JSON que os alunos te enviarem. Cada aluno aparece pelo nome e pelo ID do seu perfil.','Importiere eine oder mehrere JSON-Dateien, die dir Lernende schicken. Jede Person erscheint mit ihrem Namen und ihrer Profil-ID.')}</p>
+            <p>{t('Importa os ficheiros JSON que os alunos te enviarem. O resumo com a data mais recente aparece primeiro.','Importiere die JSON-Dateien, die dir Lernende schicken. Der neueste Bericht steht oben.')}</p>
           </div>
           <button ref={importButton} type="button" className="button outline" onClick={()=>filePicker.current?.click()}><Upload size={17}/> {t('Importar resumos','Berichte importieren')}</button>
           <input ref={filePicker} type="file" accept=".json,application/json" multiple hidden onChange={event=>{
@@ -112,8 +131,9 @@ export function TeacherPage() {
         </div>
         <div className="classroom-students">{shown.map(report=>{
           const score=tracked?report.assignments[tracked]:undefined
-          return <details className="classroom-student" key={report.studentId}>
-            <summary><Avatar id={avatarFor(report.studentAvatar).id}/><strong>{report.studentName}</strong>
+          return <details className="classroom-student" key={report.studentId} data-report-id={report.studentId}>
+            <summary><Avatar id={avatarFor(report.studentAvatar).id}/><div className="classroom-student-name"><strong>{report.studentName}</strong>
+              <small>{t('Atualizado em','Aktualisiert am')} <time dateTime={new Date(report.exportedAt).toISOString()}>{formatDate(report.exportedAt)}</time></small></div>
               {tracked?(score?<Tag tone="green">{score.correct}/{score.total}</Tag>:<small>{t('Sem resultado no resumo','Kein Ergebnis im Bericht')}</small>):
                 <small>{t('Ver progresso','Fortschritt ansehen')}</small>}
             </summary>
@@ -187,7 +207,7 @@ function AssignmentBuilder({created}:{created:(entry:SavedAssignment)=>void}) {
   function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const trimmed=questions.map(question=>({
-      prompt:question.prompt.trim(),correct:question.correct.trim(),wrong1:question.wrong1.trim(),wrong2:question.wrong2.trim(),why:question.why.trim(),
+      ...question,prompt:question.prompt.trim(),correct:question.correct.trim(),wrong1:question.wrong1.trim(),wrong2:question.wrong2.trim(),why:question.why.trim(),
     }))
     if(mode==='custom'&&!title.trim()) {
       setStatus(t('Dá um título ao desafio.','Gib der Aufgabe einen Titel.'))
@@ -225,12 +245,18 @@ function AssignmentBuilder({created}:{created:(entry:SavedAssignment)=>void}) {
     </select></label>:<>
       {questions.map((question,index)=><fieldset className="classroom-question" key={index}>
         <legend>{t(`Pergunta ${index+1}`,`Frage ${index+1}`)}</legend>
+        <label className="field">{t('Idioma da pergunta','Sprache der Frage')}
+          <select aria-label={t('Idioma da pergunta','Sprache der Frage')} value={question.promptLocale??'de'} onChange={event=>{
+            const promptLocale=event.target.value==='pt'?'pt':'de'
+            setQuestions(old=>old.map((entry,i)=>i===index?{...entry,promptLocale}:entry))
+          }}><option value="de" lang="de">Deutsch</option><option value="pt" lang="pt-PT">Português</option></select>
+        </label>
         {Object.entries(fieldLabels).map(([field,label])=>{
-          const key=field as keyof CustomQuestion
+          const key=field as keyof typeof customLimits
           const onChange=(value:string)=>setQuestions(old=>old.map((entry,i)=>i===index?{...entry,[key]:value}:entry))
           return <label className="field" key={field}>{t(...label)}
             {key==='why'?<textarea required rows={2} maxLength={customLimits[key]} value={question[key]} onChange={event=>onChange(event.target.value)}/>:
-              <input lang="de" required maxLength={customLimits[key]} value={question[key]} onChange={event=>onChange(event.target.value)}/>}
+              <input lang={key==='prompt'?localeTag(question.promptLocale??'de'):'de'} required maxLength={customLimits[key]} value={question[key]} onChange={event=>onChange(event.target.value)}/>}
           </label>
         })}
         {questions.length>1&&<button type="button" className="button outline compact" onClick={()=>setQuestions(old=>old.filter((_,i)=>i!==index))}>

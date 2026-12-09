@@ -101,7 +101,7 @@ export const hotelScenes:Scene[]=[
     reception:'Frag nach dem Namen und der Zimmernummer. Biete an, mit einem Ersatzschlüssel zur Tür zu kommen.',
     model:['Mein Zimmerschlüssel liegt im Kühlschrank. Jetzt komme ich nicht mehr ins Zimmer.','Wie heißen Sie, und welche Zimmernummer haben Sie?','Ich heiße Alex Schmidt. Zimmer 16. Der Schlüssel sollte wohl kühl bleiben.','Ich komme mit einem Ersatzschlüssel zu Ihnen.']},
   {title:['O concerto do elevador','Das Konzert im Aufzug'],
-    guest:'Im Aufzug läuft immer dasselbe Lied. Frage, ob man die Musik leiser stellen kann, weil du direkt neben dem Aufzug wohnst.',
+    guest:'Im Aufzug läuft immer dasselbe Lied. Dein Zimmer liegt direkt daneben. Frag, ob man die Musik leiser stellen kann.',
     reception:'Du kannst die Musik heute Abend leiser stellen. Biete zusätzlich ein ruhigeres Zimmer an.',
-    model:['Könnten Sie die Musik im Aufzug leiser stellen? Ich wohne direkt daneben.','Natürlich. Ich stelle sie heute Abend leiser. Möchten Sie lieber ein ruhigeres Zimmer?','Danke, leiser reicht. Ich kann das Lied schon mitsingen.','Dann sorgt der Aufzug heute Abend für die Pause.']},
+    model:['Könnten Sie die Musik im Aufzug leiser stellen? Mein Zimmer liegt direkt daneben.','Natürlich. Ich stelle sie heute Abend leiser. Möchten Sie lieber ein ruhigeres Zimmer?','Danke, leiser reicht. Ich kann das Lied schon mitsingen.','Dann machen wir heute Abend eine Konzertpause.']},
 ]

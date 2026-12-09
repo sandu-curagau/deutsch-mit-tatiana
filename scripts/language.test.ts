@@ -1,11 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { DAY, MINUTE, dateDE, numberDE, ordinalDE, timeDE } from '../src/language'
+import { DAY, MINUTE, dateDE, numberChunks, numberDE, ordinalDE, timeDE } from '../src/language'
 import { freshProgress, keyFor, parseProgress, progressLabel, updatePractice } from '../src/storage'
 import { buildQuestions, checkAnswer, entryQuestion } from '../src/questions'
 import { lessons } from '../src/data/courses'
-import { countries, states } from '../src/data/geography'
-import { byId, vocabulary, wordsForLesson } from '../src/curriculum'
+import { countries, countryOrigin, states } from '../src/data/geography'
+import { byId, notesFor, vocabulary, wordsForLesson } from '../src/curriculum'
+import { a2Questions, a2Units } from '../src/data/a2'
 import { videos } from '../src/data/sources'
 import inventory from '../src/data/inventory.json'
 
@@ -16,6 +17,7 @@ test('cardinais, ordinais e palavras irregulares',()=>{
   assert.equal(ordinalDE(3),'dritte')
   assert.equal(ordinalDE(8),'achte')
   assert.equal(dateDE(21,2),'am einundzwanzigsten März')
+  for(const n of [101_000,201_023,921_993,1_011,581_007])assert.equal(numberChunks(n).join(''),numberDE(n))
 })
 test('formas formais e informais das horas',()=>{
   assert.equal(timeDE(9,0),'neun Uhr')
@@ -36,6 +38,28 @@ test('respostas abertas, variantes e correção de maiúsculas',()=>{
   const articles=entryQuestion(byId.get('das buch')!,vocabulary,'articles')
   assert.equal(checkAnswer(articles,'das').correct,true)
   assert.equal(checkAnswer(articles,'der').correct,false)
+})
+
+test('o vocabulário e as pistas distinguem os artigos e as flexões',()=>{
+  assert.equal(byId.get('der rat')?.plural,'—')
+  assert.equal(byId.get('der ratschlag')?.plural,'Ratschläge')
+  const male=entryQuestion(byId.get('der deutsche')!,vocabulary,'articles')
+  const female=entryQuestion(byId.get('die deutsche')!,vocabulary,'articles')
+  assert.equal(male.stem,'Deutsche (Maskulinum)')
+  assert.equal(female.stem,'Deutsche (Femininum)')
+  assert.equal(countryOrigin('Schweiz'),'der Schweiz')
+  assert.equal(countryOrigin('Niederlande'),'den Niederlanden')
+  assert.equal(countryOrigin('Turquia'),'der Türkei')
+  assert.equal(byId.get('der bus')?.ipa,'bʊs')
+  assert(notesFor('hallo!')?.pages.length)
+})
+
+test('a pergunta A2 aceita orações causais com weil e da',()=>{
+  const unit=a2Units.find(item=>item.id==='a2-gesundheit')!
+  const question=a2Questions(unit)[2]
+  assert(checkAnswer(question,'weil mein Rücken wehtut').correct)
+  assert(checkAnswer(question,'da mein Rücken wehtut').correct)
+  assert.equal(checkAnswer(question,'weil wehtut mein Rücken').correct,false)
 })
 test('agendamento independente por competência e ficheiro de exportação válido',()=>{
   const now=150_000_000

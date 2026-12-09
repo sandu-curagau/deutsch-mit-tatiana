@@ -43,7 +43,7 @@ der Beruf/Berufe|profissão|bəˈʁuːf|be-rúf|Was sind Sie von Beruf?|Qual é 
 Freut mich!|Prazer em conhecê-lo!`,
 contactos: `die Telefonnummer/Telefonnummern|número de telefone|teleˈfoːnˌnʊmɐ|te-le-fôn-nu-ma|Wie ist Ihre Telefonnummer?|Qual é o seu número de telefone?
 die Adresse/Adressen|morada|aˈdʁɛsə|a-dré-se|Wie lautet Ihre Adresse?|Qual é a sua morada?
-die E-Mail-Adresse/E-Mail-Adressen|endereço de correio eletrónico|ˈiːmeːl aˈdʁɛsə|í-meil a-dré-se|Wie lautet Ihre E-Mail-Adresse?|Qual é o seu endereço de correio eletrónico?
+die E-Mail-Adresse/E-Mail-Adressen|endereço de correio eletrónico|ˈiːmɛɪ̯lʔaˌdʁɛsə|í-meil a-dré-se|Wie lautet Ihre E-Mail-Adresse?|Qual é o seu endereço de correio eletrónico?
 die Postleitzahl/Postleitzahlen|código postal
 die Hausnummer/Hausnummern|número de porta
 Wie schreibt man Ihren Namen?|Como se escreve o seu nome?
@@ -90,11 +90,12 @@ der Fuß/Füße|pé|fuːs|fúus
 das Bett/Betten|cama|bɛt|bét
 das Beet/Beete|canteiro|beːt|bêet
 das Rad/Räder|roda|ʁaːt|ráat
-der Rat/Ratschläge|conselho|ʁaːt|ráat
+der Rat/—|conselho|ʁaːt|ráat
+der Ratschlag/Ratschläge|conselho / sugestão|ˈʁaːtˌʃlaːk|
 Die Tasche ist blau.|A mala é azul.
 Ist die Tasche blau?|A mala é azul?
 Welche Farbe hat die Tasche?|De que cor é a mala?`,
-números: `einundzwanzig|vinte e um|aɪ̯nʊntˈtsvant͡sɪç|áin-unt-tsván-tsikh
+números: `einundzwanzig|vinte e um|ˈaɪ̯nʊntˌt͡svant͡sɪç|áin-unt-tsván-tsikh
 sechzehn|dezasseis|ˈzɛçt͡seːn|
 siebzehn|dezassete|ˈziːpt͡seːn|
 dreißig|trinta|ˈdʁaɪ̯sɪç|
@@ -259,9 +260,9 @@ Wir haben den Zug verpasst.|Perdemos o comboio.`,
 viagem: `der Bahnhof/Bahnhöfe|estação ferroviária
 die Haltestelle/Haltestellen|paragem
 die Fahrkarte/Fahrkarten|bilhete de transporte
-der Bus/Busse|autocarro
+der Bus/Busse|autocarro|bʊs|
 der Flughafen/Flughäfen|aeroporto
-das Gleis/Gleise|linha (da estação)
+das Gleis/Gleise|via (numa estação ferroviária)|ɡlaɪ̯s|
 Eine Fahrkarte nach Berlin, bitte.|Um bilhete para Berlim, por favor.
 Von welchem Gleis fährt der Zug ab?|De que linha parte o comboio?
 Wann kommt der Zug an?|Quando chega o comboio?

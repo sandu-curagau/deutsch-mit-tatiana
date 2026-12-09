@@ -160,7 +160,7 @@ export function WordCard({entry,detail=false}:{entry:Entry;detail?:boolean}){
   const selected=(progress.favorites[list]??[]).includes(entry.id)
   const cardProgress=Object.values(progress.practice).filter(item=>item.id===entry.id)
   const notes=notesFor(entry.id)
-  const ipa=entry.ipa??notes?.ipa
+  const ipa=entry.ipa
   return <article className={'panel word-card'+(detail?' featured-word':'')}>
     <div className="word-top"><span className="eyebrow">{t(entry.topic)}</span>
       <button className={'icon-button plain '+(selected?'starred':'')} aria-label={selected?t("Remover dos favoritos"):t("Adicionar aos favoritos")} aria-pressed={selected} title={selected?t("Remover dos favoritos"):t("Adicionar aos favoritos")} onClick={()=>update(p=>{
@@ -170,8 +170,8 @@ export function WordCard({entry,detail=false}:{entry:Entry;detail?:boolean}){
     </div>
     <h3 lang="de">{entry.article?<><span className={'article '+entry.article}>{entry.article}</span> {entry.de.slice(4)}</>:entry.de}</h3>
     {translation&&<p lang="pt-PT">{entry.pt}</p>}
-    {phonetic&&ipa&&<div className="phonetic">/{ipa}/{entry.hint&&<span> · {entry.hint}</span>}{!entry.ipa&&<small>{' '}{t("· IPA automático, a rever")}</small>}</div>}
-    {entry.plural&&<small>{t("Plural")}{' '}<span lang="de">{entry.plural==='—'?t("pouco usado"):'die '+entry.plural}</span></small>}
+    {phonetic&&ipa&&<div className="phonetic">/{ipa}/{entry.hint&&<span> · {entry.hint}</span>}</div>}
+    {entry.plural&&<small>{entry.plural==='—'?t('Sem plural habitual','Kein gebräuchlicher Plural'):<>{t('Plural')}{' '}<span lang="de">die {entry.plural}</span></>}</small>}
     {entry.note?.trim()&&<p className="muted" lang="pt-PT">{entry.note}</p>}
     <div className="actions"><Sound text={entry.de} label={t("Ouvir")}/><Sound text={entry.de} rate={0.65} label={t("Ouvir devagar")}/>
       {detail&&<Sound text={entry.de} label={t("Repetir")}/>}

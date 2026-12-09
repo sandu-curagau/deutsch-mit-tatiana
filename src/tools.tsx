@@ -2,10 +2,9 @@ import { localeTag, useLocale, useT } from './i18n'
 import { useState, type PointerEvent } from 'react'
 import { ArrowRight, AudioLines, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudSnow, CloudSun, Gamepad2, Globe2, Hotel, Languages, MapPin, Mic, Puzzle, RotateCcw, Sun, Wind } from 'lucide-react'
 import { Back, Feedback, PageHeader, Recorder, Sound, Tag, href, useApp } from './components'
-import { numberChunks } from './audio'
-import { dateDE, displayTime, monthNames, normalise, numberDE, ordinalDE, shuffle, timeDE } from './language'
+import { dateDE, displayTime, monthNames, normalise, numberChunks, numberDE, ordinalDE, shuffle, timeDE } from './language'
 import { alphabet } from './data/phonetics'
-import { countries, neighbours, states } from './data/geography'
+import { countries, countryOrigin, neighbours, states } from './data/geography'
 import maps from './data/map-paths.json'
 import { byId } from './curriculum'
 import { TestCenter } from './quiz'
@@ -75,7 +74,7 @@ function Numbers({challenge}:{challenge:boolean}){
     {done!==null&&<Feedback ok={done}><p>{num.toLocaleString(locale)} — <strong lang="de">{utterance}</strong></p><p>{num>20&&num<100?t("Nos compostos, a unidade vem antes da dezena."):t("Ouve novamente e compara os sons.")}</p></Feedback>}
     <div className="actions"><button className="button outline" onClick={()=>newNumber()}><RotateCcw size={17}/>{' '}{t("Novo número")}</button>{attempts>0&&<Tag tone="green">{score}/{attempts}{' '}{t("certas")}</Tag>}</div>
   </div>
-    <div className="panel standard-panel"><h2>{t("De 0 a 200, um a um")}</h2><p>{t("Em 21, a unidade vem antes da dezena. Repara também em")}{' '}<span lang="de">sechzehn, siebzehn, dreißig, sechzig</span> e <span lang="de">siebzig</span>.</p>
+    <div className="panel standard-panel"><h2>{t("De 0 a 200, um a um")}</h2><p>{t("Em 21, a unidade vem antes da dezena. Repara também em")}{' '}<span lang="de">sechzehn, siebzehn, dreißig, sechzig</span>{' '}{t('e','und')}{' '}<span lang="de">siebzig</span>.</p>
       <div className="number-list">{Array.from({length:Math.min(20,201-tableStart)},(_,i)=>{
         const n=tableStart+i
         return <div key={n}><b>{n}</b><span lang="de">{numberDE(n)}</span><Sound small text={numberDE(n)} label={t("Ouvir ")+n}/></div>
@@ -115,7 +114,7 @@ function ClockTool({challenge}:{challenge:boolean}){
       {game&&<label><input type="checkbox" checked={informal} onChange={event=>{setInformal(event.target.checked);setVerdict(null)}}/>{' '}{t("Forma informal")}</label>}</div>
     <div className="clock-layout">
       <div className="clock-area">
-        <svg className="clock" viewBox="0 0 220 220" role="img" aria-label={'Relógio analógico '+displayTime(h,m)} onPointerDown={event=>{setDrag(true);event.currentTarget.setPointerCapture(event.pointerId);point(event)}} onPointerMove={event=>{if(drag)point(event)}} onPointerUp={()=>setDrag(false)} onPointerCancel={()=>setDrag(false)}>
+        <svg className="clock" viewBox="0 0 220 220" role="img" aria-label={t('Relógio analógico','Analoge Uhr')+' '+displayTime(h,m)} onPointerDown={event=>{setDrag(true);event.currentTarget.setPointerCapture(event.pointerId);point(event)}} onPointerMove={event=>{if(drag)point(event)}} onPointerUp={()=>setDrag(false)} onPointerCancel={()=>setDrag(false)}>
           <circle cx="110" cy="110" r="104" className="clock-face"/>
           {Array.from({length:12},(_,i)=>{
             const a=i/12*Math.PI*2
@@ -273,7 +272,8 @@ function Countries({initialGame}:{initialGame:boolean}){
             <div className="inline-sound"><div><small>{t("Origem")}</small><strong lang="de">Ich komme aus {selected.origin}.</strong></div><Sound text={'Ich komme aus '+selected.origin+'.'} small/></div>
             <div className="inline-sound"><div><small>{t("Nacionalidade")}</small><strong lang="de">{selected.male} · {selected.female}</strong></div><Sound text={'Ich bin '+selected.female+'.'} small/></div>
             <p><b>{t("Línguas.")}</b> {selected.languages}</p>
-            {selected.code==='nl'&&<p><span lang="de">Holländer</span> e <span lang="de">Holländerin</span>{' '}{t("são as formas usadas na ficha.")}{' '}<span lang="de">Niederländer</span> e <span lang="de">Niederländerin</span>{' '}{t("referem-se com rigor a todo o país.")}</p>}
+            {selected.code==='nl'&&<p>{t('Na ficha aparecem «Holländer» e «Holländerin». Para designar pessoas de qualquer região dos Países Baixos, usa «Niederländer» e «Niederländerin».',
+              'Im Arbeitsblatt stehen „Holländer“ und „Holländerin“. Für Personen aus allen Regionen der Niederlande verwendest du „Niederländer“ und „Niederländerin“.')}</p>}
           </div>
         </div>}
     </div>
@@ -347,7 +347,7 @@ function Profile(){
     ['name','Nome próprio'],['surname','Apelido'],['age','Idade'],['country','País de origem (em alemão)'],['city','Localidade'],
     ['language','Língua (em alemão)'],['work','Profissão (em alemão)'],['address','Morada'],['phone','Telefone'],['email','Correio eletrónico'],
   ] as const
-  const origin=countries.find(c=>normalise(c.de)===normalise(fields.country))?.origin??fields.country.trim()
+  const origin=countryOrigin(fields.country)
   const lines=[
     fields.name&&'Ich heiße '+[fields.name,fields.surname].filter(Boolean).join(' ')+'.',
     fields.age&&'Ich bin '+numberDE(Number(fields.age))+' Jahre alt.',
@@ -412,7 +412,7 @@ const games=[
   {title:'Detetive de áudio',copy:'Encontra o significado da frase que ouviste.',icon:Mic,to:'jogos/detetive',tone:'lilac'},
   {title:'Mapa da Europa',copy:'Identifica países ou nacionalidades pelo áudio.',icon:Globe2,to:'laboratorio/countries/desafio',tone:'green'},
   {title:'Desafio dos artigos',copy:'Escolhe der, die ou das com o substantivo.',icon:Languages,to:'jogos/artigos',tone:'blue'},
-  {title:'Construtor de frases',copy:'Põe as palavras na ordem correta.',icon:Puzzle,to:'jogos/frases',tone:'amber'},
+  {title:'Construtor de frases',copy:'Ouve a frase e reconstrói-a com as palavras.',icon:Puzzle,to:'jogos/frases',tone:'amber'},
   {title:'Desafio da pronúncia',copy:'Ouve o modelo e compara com a tua voz.',icon:Mic,to:'falar',tone:'lilac'},
   {title:'Receção do hotel',copy:'Ouve e responde a hóspedes virtuais.',icon:Hotel,to:'conversa/hotel-atender',tone:'green'},
   {title:'Datas no calendário',copy:'Encontra a data que ouviste em alemão.',icon:CalendarDays,to:'laboratorio/calendar/desafio',tone:'blue'},

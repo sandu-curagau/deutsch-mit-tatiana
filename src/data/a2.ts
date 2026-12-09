@@ -6,8 +6,10 @@ type Task = {
   stem?:string
   audio?:string
   prompt?:string
+  skill?:Question['skill']
   options?:string[]
   answer:string
+  accepted?:string[]
   model:string
   reason:Translation
 }
@@ -37,7 +39,7 @@ export const a2Units:Unit[]=[
     tasks:[
       {stem:'___ Sie mir bitte einen anderen Termin geben?',options:['Könnten','Könntest','Könnt'],answer:'Könnten',model:'Könnten Sie mir bitte einen anderen Termin geben?',reason:['Com o tratamento formal «Sie», usa-se «könnten». «Könntest» corresponde a «du».','Zur höflichen Anrede „Sie“ passt „könnten“. „Könntest“ gehört zu „du“.']},
       {audio:'Der Termin ist am Mittwoch um halb elf.',options:['Mittwoch, 10:30 Uhr','Mittwoch, 11:30 Uhr','Donnerstag, 10:30 Uhr'],answer:'Mittwoch, 10:30 Uhr',model:'Der Termin ist am Mittwoch um halb elf.',reason:['«Halb elf» significa 10h30, meia hora antes das onze.','„Halb elf“ bedeutet 10:30 Uhr, eine halbe Stunde vor elf.']},
-      {stem:'Der Kurs beginnt ___ 18 Uhr.',answer:'um',model:'Der Kurs beginnt um 18 Uhr.',reason:['Usa «um» antes de uma hora exata.','Vor einer genauen Uhrzeit steht „um“.']},
+      {prompt:'Welche Präposition steht bei einer genauen Uhrzeit?',stem:'Der Kurs beginnt ___ 18 Uhr.',answer:'um',model:'Der Kurs beginnt um 18 Uhr.',reason:['Usa «um» antes de uma hora exata.','Vor einer genauen Uhrzeit steht „um“.']},
       {stem:'Könntest du mich morgen um neun ___?',options:['anrufen','rufst an','angerufen'],answer:'anrufen',model:'Könntest du mich morgen um neun anrufen?',reason:['Depois de «könntest», o verbo principal vai para o fim no infinitivo. «Anrufen» fica junto.','Nach „könntest“ steht das Vollverb am Ende im Infinitiv. „Anrufen“ bleibt dabei zusammen.']},
     ],
   },
@@ -54,8 +56,8 @@ export const a2Units:Unit[]=[
     sample:['Entschuldigung, wo muss ich umsteigen, wenn ich nach Bonn fahren möchte?','Desculpe, onde tenho de fazer transbordo se quiser ir para Bona?'],
     tasks:[
       {stem:'Wir fahren mit ___ Zug nach Bremen.',options:['dem','den','der'],answer:'dem',model:'Wir fahren mit dem Zug nach Bremen.',reason:['«Mit» pede dativo. «Der Zug» passa a «dem Zug».','Nach „mit“ steht der Dativ. Aus „der Zug“ wird „dem Zug“.']},
-      {audio:'Der Zug nach Hamburg fährt heute von Gleis sieben statt von Gleis vier ab.',options:['Gleis 7','Gleis 4','Gleis 17'],answer:'Gleis 7',model:'Der Zug nach Hamburg fährt heute von Gleis sieben statt von Gleis vier ab.',reason:['«Statt» significa «em vez de». Hoje o comboio sai da via 7.','„Statt“ nennt hier die bisher vorgesehene Alternative. Heute fährt der Zug von Gleis 7 ab.']},
-      {stem:'Wir steigen am Hauptbahnhof ___.',answer:'um',model:'Wir steigen am Hauptbahnhof um.',reason:['Na oração principal, a partícula separável de «umsteigen» fica no fim.','Im Hauptsatz steht der abtrennbare Teil von „umsteigen“ am Ende.']},
+      {audio:'Der Zug nach Hamburg fährt heute von Gleis sieben statt von Gleis vier ab.',options:['Gleis 7','Gleis 4','Gleis 17'],answer:'Gleis 7',model:'Der Zug nach Hamburg fährt heute von Gleis sieben statt von Gleis vier ab.',reason:['«Statt» significa «em vez de». Hoje o comboio sai da via 7.','Gleis 4 war ursprünglich vorgesehen. Heute fährt der Zug von Gleis 7 ab.']},
+      {prompt:'Ergänze den abtrennbaren Teil von „umsteigen“.',stem:'Wir steigen am Hauptbahnhof ___.',answer:'um',model:'Wir steigen am Hauptbahnhof um.',reason:['Na oração principal, a partícula separável de «umsteigen» fica no fim.','Im Hauptsatz steht der abtrennbare Teil von „umsteigen“ am Ende.']},
       {stem:'Die Fahrt von Bremen ___ Hannover dauert etwa eine Stunde.',options:['nach','zu','bei'],answer:'nach',model:'Die Fahrt von Bremen nach Hannover dauert etwa eine Stunde.',reason:['Com nomes de cidades sem artigo, o destino é introduzido por «nach».','Bei Städtenamen ohne Artikel steht für das Ziel „nach“.']},
     ],
   },
@@ -91,7 +93,7 @@ export const a2Units:Unit[]=[
     tasks:[
       {stem:'Mia bleibt zu Hause, weil ___.',options:['sie Fieber hat','sie hat Fieber','hat sie Fieber'],answer:'sie Fieber hat',model:'Mia bleibt zu Hause, weil sie Fieber hat.',reason:['«Hat» é o verbo conjugado da oração com «weil» e fica no fim.','„Hat“ ist das finite Verb im „weil“-Satz und steht am Ende.']},
       {audio:'Ich habe seit gestern Halsschmerzen.',options:['Halsschmerzen','Kopfschmerzen','Rückenschmerzen'],answer:'Halsschmerzen',model:'Ich habe seit gestern Halsschmerzen.',reason:['Ouviste «Halsschmerzen», dores de garganta. «Seit gestern» indica desde quando.','Du hörst „Halsschmerzen“. „Seit gestern“ gibt an, wann sie angefangen haben.']},
-      {stem:'Ich gehe zum Arzt, ___ mein Rücken wehtut.',answer:'weil',model:'Ich gehe zum Arzt, weil mein Rücken wehtut.',reason:['«Weil» introduz o motivo da ida ao médico.','„Weil“ leitet den Grund für den Arztbesuch ein.']},
+      {prompt:'Ergänze den Satz. Beginne mit „weil“ oder „da“.',stem:'Ich gehe zum Arzt, ___. (mein Rücken · wehtun)',answer:'weil mein Rücken wehtut',accepted:['da mein Rücken wehtut'],model:'Ich gehe zum Arzt, weil mein Rücken wehtut.',reason:['«Weil» e «da» podem introduzir o motivo. Em ambos os casos, o verbo conjugado «wehtut» fica no fim.','„Weil“ und „da“ können beide den Grund angeben. In beiden Fällen steht „wehtut“ am Ende des Nebensatzes.']},
       {stem:'Sie ruft an, weil sie einen Termin ___ (brauchen).',options:['braucht','brauche','brauchen'],answer:'braucht',model:'Sie ruft an, weil sie einen Termin braucht.',reason:['O sujeito é «sie» no singular, por isso o verbo fica «braucht».','Das Subjekt „sie“ steht im Singular. Deshalb lautet die Verbform „braucht“.']},
     ],
   },
@@ -125,10 +127,10 @@ export const a2Units:Unit[]=[
     speaking:['Diz a um colega que podes ajudar, apesar de teres uma reunião daqui a pouco.','Sag einer Person aus dem Team, dass du helfen kannst, obwohl du gleich eine Besprechung hast.'],
     sample:['Obwohl ich gleich eine Besprechung habe, kann ich dir kurz helfen.','Embora tenha uma reunião daqui a pouco, posso ajudar-te rapidamente.'],
     tasks:[
-      {stem:'___ ich müde bin, komme ich zur Besprechung.',options:['Obwohl','Weil','Und'],answer:'Obwohl',model:'Obwohl ich müde bin, komme ich zur Besprechung.',reason:['O cansaço levaria a esperar que a pessoa faltasse. «Obwohl» mostra o contraste.','Wegen der Müdigkeit könnte man erwarten, dass die Person nicht kommt. „Obwohl“ drückt den Gegensatz aus.']},
+      {prompt:'Welche Konjunktion drückt einen Gegensatz aus?',stem:'___ ich müde bin, komme ich zur Besprechung.',options:['Obwohl','Weil','Und'],answer:'Obwohl',model:'Obwohl ich müde bin, komme ich zur Besprechung.',reason:['O cansaço levaria a esperar que a pessoa faltasse. «Obwohl» mostra o contraste.','Wegen der Müdigkeit könnte man erwarten, dass die Person nicht kommt. „Obwohl“ drückt den Gegensatz aus.']},
       {audio:'Die Besprechung fällt heute aus. Wir treffen uns morgen um acht.',options:['Morgen um acht','Heute um acht','Morgen um neun'],answer:'Morgen um acht',model:'Wir treffen uns morgen um acht.',reason:['«Fällt aus» indica que a reunião de hoje foi cancelada. O encontro passa para amanhã às oito.','„Fällt aus“ bedeutet, dass die heutige Besprechung nicht stattfindet. Das Treffen ist morgen um acht.']},
       {stem:'Obwohl er keine Zeit hat, ___ er uns. (helfen)',answer:'hilft',model:'Obwohl er keine Zeit hat, hilft er uns.',reason:['A oração com «obwohl» ocupa a primeira posição. Depois da vírgula vem «hilft», a forma de «helfen» com «er».','Der „obwohl“-Satz besetzt die erste Position. Nach dem Komma folgt „hilft“, die Form von „helfen“ zu „er“.']},
-      {prompt:'Was soll Nina machen?',stem:'Hallo Nina, Felix ist heute krank. Könntest du seinen Dienst am Nachmittag übernehmen? Sag mir bitte bis zwölf Uhr Bescheid. Danke, Eva',
+      {skill:'vocabulário',prompt:'Was soll Nina machen?',stem:'Hallo Nina,\nFelix ist heute krank. Könntest du seinen Dienst am Nachmittag übernehmen? Sag mir bitte bis zwölf Uhr Bescheid.\nDanke!\nEva',
         options:['Am Nachmittag für Felix arbeiten.','Um zwölf Uhr mit Felix arbeiten.','Eva am Nachmittag anrufen.'],answer:'Am Nachmittag für Felix arbeiten.',model:'Nina soll am Nachmittag für Felix arbeiten.',reason:['«Seinen Dienst übernehmen» é fazer o turno de outra pessoa. O meio-dia é o prazo para responder.','„Seinen Dienst übernehmen“ bedeutet hier, für Felix zu arbeiten. Bis zwölf Uhr soll Nina Bescheid sagen.']},
     ],
   },
@@ -146,7 +148,7 @@ export const a2Units:Unit[]=[
     tasks:[
       {stem:'Der Mantel gefällt mir. Kann ich ___ anprobieren?',options:['ihn','sie','es'],answer:'ihn',model:'Kann ich ihn anprobieren?',reason:['«Anprobieren» tem um objeto no acusativo. «Der Mantel» é masculino e é substituído por «ihn».','„Anprobieren“ hat hier ein Akkusativobjekt. Das maskuline Nomen „der Mantel“ wird durch „ihn“ ersetzt.']},
       {audio:'Die Schuhe in Größe 39 sind ausverkauft. In Größe 40 haben wir sie noch da.',options:['Größe 40','Größe 39','Größe 38'],answer:'Größe 40',model:'In Größe 40 haben wir sie noch da.',reason:['«Ausverkauft» significa «esgotado». Ainda há sapatos no tamanho 40.','„Ausverkauft“ bedeutet, dass die Ware nicht mehr da ist. In Größe 40 sind die Schuhe noch verfügbar.']},
-      {stem:'Ich möchte die Jacke kaufen. Ich nehme ___.',answer:'sie',model:'Ich nehme sie.',reason:['«Die Jacke» é feminino singular. O pronome no acusativo é «sie».','„Die Jacke“ ist feminin und steht im Singular. Das Akkusativpronomen lautet „sie“.']},
+      {prompt:'Setze das passende Akkusativpronomen ein.',stem:'Ich möchte die Jacke kaufen. Ich nehme ___.',answer:'sie',model:'Ich nehme sie.',reason:['«Die Jacke» é feminino singular. O pronome no acusativo é «sie».','„Die Jacke“ ist feminin und steht im Singular. Das Akkusativpronomen lautet „sie“.']},
       {stem:'Das Kleid ist zu lang. Gibt es ___ auch in einer kürzeren Version?',options:['das Kleid','dem Kleid','der Kleid'],answer:'das Kleid',model:'Gibt es das Kleid auch in einer kürzeren Version?',reason:['«Es gibt» pede acusativo. O artigo de «das Kleid» mantém-se «das» no acusativo.','Nach „es gibt“ steht der Akkusativ. Der Artikel von „das Kleid“ bleibt dabei „das“.']},
     ],
   },
@@ -185,11 +187,12 @@ const listeningPrompts:Record<string,string> = {
 export function a2Questions(unit:Unit):Question[] {
   return unit.tasks.map((task,index)=>({
     id:`${unit.id}-frage-${index+1}`,
-    skill:task.audio?'compreensão oral':task.prompt?'vocabulário':task.options?'gramática':'escrita',
+    skill:task.skill??(task.audio?'compreensão oral':task.options?'gramática':'escrita'),
     prompt:task.prompt??(task.audio?listeningPrompts[unit.id]:task.options?'Welche Antwort passt?':'Ergänze das fehlende Wort.'),
     ...task.stem&&{stem:task.stem},
     ...task.audio&&{audio:task.audio},
     ...task.options&&{options:task.options},
+    ...task.accepted&&{accepted:task.accepted},
     answer:task.answer,
     reveal:task.model,
     explanation:task.reason[0],

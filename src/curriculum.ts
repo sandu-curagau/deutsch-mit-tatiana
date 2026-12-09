@@ -31,7 +31,7 @@ for (const item of phrases) {
   relatedTopics.set(item.id,topics)
 }
 export const vocabulary=[...byId.values()]
-export const notesFor=(id:string)=> (wordNotes as Record<string,{ipa?:string; pages?:number[]}>)[id]
+export const notesFor=(id:string)=> (wordNotes as Record<string,{pages:number[]}|undefined>)[id]
 const extensionSources = new Map<string,Source[]>()
 export async function loadExtension() {
   const response=await fetch(import.meta.env.BASE_URL+'conteudo-local.json')

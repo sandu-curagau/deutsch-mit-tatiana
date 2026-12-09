@@ -10,6 +10,20 @@ export function numberDE(n: number): string {
   return units[n]
 }
 
+export function numberChunks(n:number):string[] {
+  if(n<=200||n===1_000_000)return [numberDE(n)]
+  if(n>=1000) {
+    const thousands=Math.floor(n/1000)
+    const remainder=n%1000
+    // In a compound before „tausend“, a final „eins“ becomes „ein“.
+    const prefix=thousands%100===1
+      ? [...(thousands===1?[]:numberChunks(thousands-1)),'eintausend']
+      : [...numberChunks(thousands),'tausend']
+    return [...prefix,...(remainder?numberChunks(remainder):[])]
+  }
+  return [numberDE(n-n%100),...(n%100?[numberDE(n%100)]:[])]
+}
+
 export function ordinalDE(n: number, ending = 'e') {
   const irregular: Record<number, string> = { 1: 'erst', 3: 'dritt', 7: 'siebt', 8: 'acht' }
   return (irregular[n] ?? numberDE(n) + (n < 20 ? 't' : 'st')) + ending

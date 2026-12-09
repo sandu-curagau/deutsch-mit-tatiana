@@ -427,7 +427,7 @@ input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var
 .quiz-card > *+* { margin-top: 15px; }
 .quiz-meta { display: flex; gap: 10px; align-items: center; justify-content: space-between; color: var(--muted); font-size: 13px; }
 .quiz-meta .timer { display: flex; gap: 4px; align-items: center; }
-.quiz-stem { font-size: clamp(17px,2.4vw,22px); font-weight: 720; }
+.quiz-stem { font-size: clamp(17px,2.4vw,22px); font-weight: 720; white-space: pre-line; }
 .quiz-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; margin: 15px 0; }
 .choice { display: flex; gap: 10px; padding: 10px; min-height: 49px; align-items: center; text-align: left; border: 1px solid var(--border); color: var(--ink); background: var(--surface); border-radius: 9px; transition: border-color .15s,background .15s; overflow-wrap: anywhere; }
 .choice:hover:not(:disabled) { border-color: #91afe0; background: var(--hover); }

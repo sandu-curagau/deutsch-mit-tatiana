@@ -18,7 +18,9 @@ const variants:Record<string,string[]> = {
   'Was kostet das?':['Wie viel kostet das?'],
   'Kann ich mit Karte zahlen?':['Kann ich mit Karte bezahlen?','Kann ich per Karte zahlen?'],
   'Haben Sie eine Reservierung?':['Haben Sie reserviert?'],
-  'Ich möchte ein Zimmer reservieren.':['Ich möchte ein Zimmer buchen.','Ich würde gern ein Zimmer reservieren.','Ich würde gerne ein Zimmer reservieren.'],
+  'Ich möchte ein Zimmer reservieren.':['Ich möchte ein Zimmer buchen.','Ich würde gern ein Zimmer reservieren.','Ich würde gerne ein Zimmer reservieren.','Ich würde gern ein Zimmer buchen.','Ich würde gerne ein Zimmer buchen.'],
+  'Können Sie das bitte wiederholen?':['Könnten Sie das bitte wiederholen?','Können Sie das noch einmal sagen?'],
+  'Wie lautet Ihre E-Mail-Adresse?':['Wie ist Ihre E-Mail-Adresse?'],
   'Mir geht es gut.':['Es geht mir gut.','Mir geht’s gut.','Mir gehts gut.'],
   'Wo ist der Bahnhof?':['Wo befindet sich der Bahnhof?','Wo ist der Bahnhof, bitte?'],
 }
@@ -33,10 +35,14 @@ export function entryQuestion(entry:Entry,pool:Entry[],mode:Mode):Question {
   const explanation=note?.trim()||`«${de}» significa «${pt}».`
   const explanationDE=`„${de}“ bedeutet auf Portugiesisch „${pt}“.`
   if(mode==='articles'&&entry.article) {
-    return {id,skill:'gramática',prompt:'Escolhe o artigo no nominativo.',stem:de.slice(4),options:['der','die','das'],answer:entry.article,explanation:example?`Aprende o substantivo com o artigo. ${example}`:`O artigo definido de «${de.slice(4)}» é «${entry.article}».`,explanationDE:`Der bestimmte Artikel von „${de.slice(4)}“ lautet im Nominativ „${entry.article}“.`,reveal:de}
+    const noun=de.slice(4)
+    const gender={der:'Maskulinum',die:'Femininum',das:'Neutrum'}[entry.article]
+    const sharedForm=pool.some(other=>other.article&&other.article!==entry.article&&other.de.slice(4)===noun)
+    const stem=sharedForm?`${noun} (${gender})`:noun
+    return {id,skill:'gramática',prompt:'Escolhe o artigo no nominativo.',stem,options:['der','die','das'],answer:entry.article,explanation:example?`Aprende o substantivo com o artigo. ${example}`:`No nominativo, a forma completa é «${de}».`,explanationDE:`Im Nominativ lautet die vollständige Form „${de}“.`,reveal:de}
   }
   if(mode==='order'&&de.trim().split(/\s+/).length>=4) {
-    return {id,skill:'gramática',prompt:'Ordena as palavras em alemão.',stem:pt,order:shuffle(de.split(' ')),answer:de,accepted:variants[de],explanation:'Procura o verbo conjugado. Numa afirmação simples fica em segundo lugar. Numa pergunta de sim ou não costuma vir primeiro.',reveal:de}
+    return {id,skill:'gramática',prompt:'Ouve a frase e ordena as palavras como as ouviste.',stem:pt,audio:de,order:shuffle(de.split(' ')),answer:de,explanation:'O áudio dá a ordem das palavras que deves reproduzir. Repara onde aparece o verbo conjugado.',explanationDE:'Bilde den Satz so nach, wie du ihn gehört hast. Achte auf die Position des finiten Verbs.',reveal:de}
   }
   if(mode==='listen') return {id,skill:'compreensão oral',prompt:'Ouve e escolhe o significado.',options:options(),answer:pt,audio:de,explanation,explanationDE,reveal:de}
   if(mode==='dictation') return {id,skill:'compreensão oral',prompt:'Ouve e escreve em alemão.',answer:de,explanation,explanationDE,audio:de,reveal:de,exactCase:true}

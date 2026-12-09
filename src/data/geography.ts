@@ -1,4 +1,5 @@
 import { makeEntry } from './vocabulary'
+import { normalise } from '../language'
 
 export type Country = {code:string; iso:string; pt:string; de:string; male:string; female:string; malePlural:string; languages:string; origin:string}
 const countryRows = `pt|620|Portugal|Portugal|Portugiese|Portugiesin|Portugiesen|Portugiesisch
@@ -32,6 +33,13 @@ export const countries: Country[] = countryRows.split('\n').map(row => {
   const [code,iso,pt,de,male,female,malePlural,languages,origin=de] = row.split('|')
   return {code,iso,pt,de,male,female,malePlural,languages,origin}
 })
+
+export function countryOrigin(input:string) {
+  const name=normalise(input)
+  const country=countries.find(item=>[item.de,item.pt,item.origin,item.de.replace(/^(die|der|das) /,'')]
+    .some(form=>normalise(form)===name))
+  return country?.origin??input.trim()
+}
 
 export const states = [
   ['Baden-Württemberg','Stuttgart','Mannheim, Karlsruhe, Freiburg im Breisgau'],

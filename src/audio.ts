@@ -1,5 +1,4 @@
 import { audioKey } from './audio-key'
-import { numberDE } from './language'
 
 export type Voice = 'anna'|'gast'
 const base=import.meta.env.BASE_URL
@@ -88,15 +87,6 @@ export async function speak(text:string, options:{rate?:number; voice?:Voice; ch
     }
     await browserVoice(text,rate,voice,signal,privateText)
   } finally {if(current===controller) current=undefined}
-}
-
-export function numberChunks(n:number):string[] {
-  if(n<=200||n===1_000_000) return [numberDE(n)]
-  if(n>=1000) {
-    const left=Math.floor(n/1000)
-    return [...(left===1?['eintausend']:[...numberChunks(left),'tausend']),...(n%1000?numberChunks(n%1000):[])]
-  }
-  return [numberDE(n-n%100),...(n%100?[numberDE(n%100)]:[])]
 }
 
 export async function cacheAudio(phrases:string[],onProgress:(count:number,total:number)=>void) {

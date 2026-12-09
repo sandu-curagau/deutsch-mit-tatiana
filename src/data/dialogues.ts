@@ -9,7 +9,7 @@ const raw = [
     'Guten Tag! Wie heißen Sie?|Bom dia! Como se chama?|Ich heiße Tatiana.|Chamo-me Tatiana.|Ich spreche Portugiesisch.|O tratamento Sie é formal.',
     'Welche Sprachen sprechen Sie?|Que línguas fala?|Ich spreche Portugiesisch und lerne Deutsch.|Falo português e estou a aprender alemão.|Ich mache eine Ausbildung im Hotelwesen.|Sprechen significa falar.'],
   ['aula','Participar numa aula','GraduationCap',
-    'Hören Sie bitte und schreiben Sie das Wort.|Ouça, por favor, e escreva a palavra.|Können Sie das bitte wiederholen?|Pode repetir isso, por favor?|Was kostet das Zimmer?|Wiederholen significa repetir.',
+    'Hören Sie bitte zu und schreiben Sie das Wort auf.|Ouça, por favor, e escreva a palavra.|Können Sie das bitte wiederholen?|Pode repetir isso, por favor?|Was kostet das Zimmer?|Wiederholen significa repetir.',
     'Natürlich. Ist jetzt alles klar?|Claro. Agora percebeu tudo?|Ja, vielen Dank!|Sim, muito obrigada!|Bis morgen!|Agradece com Vielen Dank.'],
   ['ajuda','Pedir ajuda','CircleHelp',
     'Kann ich Ihnen helfen?|Posso ajudá-lo?|Ja, bitte. Ich suche den Bahnhof.|Sim, por favor. Procuro a estação.|Ich nehme einen Tee.|Ich suche introduz o local que procuras.',

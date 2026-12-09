@@ -6,7 +6,7 @@ const texts = [
   ['3','Zu verkaufen: ein Schreibtisch für fünfundvierzig Euro. Die Lampe kostet extra: zehn Euro. Abholung in der Gartenstraße.','Quanto custam a secretária e o candeeiro, juntos?','55 euros','45 euros','35 euros','Fünfundvierzig são 45 e zehn são 10. Extra indica um custo adicional.'],
   ['4','Der Deutschkurs beginnt heute nicht um halb neun. Wir treffen uns um neun Uhr fünfzehn im Raum drei.','A que horas começa hoje a aula?','09:15','08:30','09:50','O horário anterior é negado com nicht. A nova hora é neun Uhr fünfzehn.'],
   ['5','Für die Suppe brauche ich Kartoffeln, zwei Zwiebeln und einen Liter Wasser. Salz haben wir schon.','Qual é a quantidade de água?','Um litro','Dois litros','Meio litro','Einen Liter Wasser significa um litro de água. Zwei indica a quantidade de cebolas.'],
-  ['6','Liebe Sara, ich feiere meinen Geburtstag am Samstag, dem dritten Mai. Komm doch um fünf Uhr zu uns! Viele Grüße, Lea','Em que data é a festa?','3 de maio','5 de março','5 de maio','Dem dritten Mai indica o terceiro dia do mês de maio. Fünf Uhr é a hora.'],
+  ['6','Liebe Sara,\nich feiere meinen Geburtstag am Samstag, dem dritten Mai. Komm doch um fünf Uhr zu uns!\nViele Grüße\nLea','Em que data é a festa?','3 de maio','5 de março','5 de maio','Dem dritten Mai indica o terceiro dia do mês de maio. Fünf Uhr é a hora.'],
   ['7','Gehen Sie bis zur Ampel. Dort biegen Sie rechts ab. Die Apotheke ist neben dem Bahnhof, gegenüber vom Café.','Em que direção se vira no semáforo?','À direita','À esquerda','Segue-se em frente','Dort retoma o semáforo. Rechts abbiegen significa virar à direita.'],
   ['8','Wohnung zu vermieten: zwei Zimmer, Küche, Bad und Balkon. Die Miete beträgt achthundert Euro im Monat. Im Haus gibt es keinen Aufzug.','O prédio tem elevador?','Não','Sim, para os andares de cima','O anúncio não diz','Keinen Aufzug é a negação de einen Aufzug.'],
   ['9','Am Freitag sind wir mit dem Zug nach Köln gefahren. Am Samstag haben wir das Museum besucht. Am Sonntag sind wir zurückgekommen.','O que fizeram no sábado?','Visitaram o museu','Foram para Colónia','Regressaram de Colónia','Am Samstag introduz a frase com das Museum besucht.'],
@@ -23,7 +23,7 @@ export const reading = texts.map(([chapter,text,prompt,answer,wrong1,wrong2,expl
 
 const corrections=[
   {chapter:1,wrong:'Ich Deutsch lerne.',answer:'Ich lerne Deutsch.',why:'Numa afirmação simples, o verbo conjugado vem em segundo lugar.'},
-  {chapter:2,wrong:'Sie trinken Tee? (pergunta formal de sim ou não)',answer:'Trinken Sie Tee?',why:'O verbo vem em primeiro lugar na pergunta neutra de sim ou não.'},
+  {chapter:2,wrong:'Sie trinken Tee.',prompt:'Transforma a afirmação numa pergunta neutra de sim ou não.',answer:'Trinken Sie Tee?',why:'O verbo vem em primeiro lugar na pergunta neutra de sim ou não.'},
   {chapter:3,wrong:'Das ist ein Lampe.',answer:'Das ist eine Lampe.',why:'Lampe é feminino. Usa eine no nominativo.'},
   {chapter:4,wrong:'Ich aufstehe um sieben.',answer:'Ich stehe um sieben auf.',why:'A partícula do verbo separável aufstehen vai para o fim.'},
   {chapter:5,wrong:'Ich kaufe ein Apfel.',answer:'Ich kaufe einen Apfel.',why:'Apfel é masculino e é o objeto direto de kaufen. Usa einen no acusativo.'},
@@ -36,6 +36,6 @@ const corrections=[
   {chapter:12,wrong:'Ich bin in die Küche.',answer:'Ich bin in der Küche.',why:'A localização com in usa dativo; die Küche torna-se der Küche.'},
 ]
 
-export const sentenceCorrections=corrections.map(({chapter,wrong,answer,why})=>({
-  chapter,question:{id:'corrigir-'+chapter,skill:'gramática',prompt:'Corrige a frase em alemão.',stem:wrong,answer,explanation:why,reveal:answer,exactCase:true} satisfies Question,
+export const sentenceCorrections=corrections.map(({chapter,wrong,prompt,answer,why})=>({
+  chapter,question:{id:'corrigir-'+chapter,skill:'gramática',prompt:prompt??'Corrige a frase em alemão.',stem:wrong,answer,explanation:why,reveal:answer,exactCase:true} satisfies Question,
 }))

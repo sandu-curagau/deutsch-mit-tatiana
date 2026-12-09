@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { ArrowRight, Check, ChevronRight, GraduationCap, Search, Target, UserRoundPlus, UsersRound } from 'lucide-react'
+import { ArrowRight, Check, ChevronRight, Search, Target, UserRoundPlus, UsersRound } from 'lucide-react'
 import { Bar, PageHeader, Tag, href, useApp } from './components'
 import { useT } from './i18n'
-import { goalLimits, goalValue, type Goal } from './storage'
+import { goalLimits, goalValue, loadPreferences, type Goal } from './storage'
 import type { Profile } from './profiles'
+import { Avatar, avatarFor, avatars } from './avatars'
 
 const measures={
   days:['dias de estudo esta semana','Lerntage diese Woche'],
@@ -33,7 +34,7 @@ export function GoalProgress({link=false}:{link?:boolean}){
 }
 
 export function ProfilePage({profile,roster,choose,add}:{profile:Profile;roster:Profile[];choose:(id:string)=>void;add:(name:string)=>boolean}){
-  const {progress,update,prefs,alert}=useApp()
+  const {progress,update,prefs,setPrefs,alert}=useApp()
   const t=useT()
   const [kind,setKind]=useState<Goal['kind']>(progress.goal?.kind??'days')
   const [target,setTarget]=useState(String(progress.goal?.target??3))
@@ -45,6 +46,7 @@ export function ProfilePage({profile,roster,choose,add}:{profile:Profile;roster:
   const shown=roster.filter(person=>filter(person.name).includes(filter(query.trim())))
   const targetNumber=Number(target)
   const valid=Number.isInteger(targetNumber)&&targetNumber>=1&&targetNumber<=goalLimits[kind]
+  const currentAvatar=avatarFor(profile.id,prefs.avatar)
   return <>
     <PageHeader title={t('Perfis da turma','Profile der Lerngruppe')}
       description={t('Cada perfil tem as suas metas, os seus favoritos e o seu progresso neste navegador.','Jedes Profil hat in diesem Browser eigene Lernziele, Favoriten und Lernfortschritte.')}
@@ -57,8 +59,8 @@ export function ProfilePage({profile,roster,choose,add}:{profile:Profile;roster:
         <label className="field">{t('Procurar pelo nome','Nach Namen suchen')}<div className="profile-search"><Search size={16}/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder={t('Nome','Name')} /></div></label>
         <div className="profile-grid">
           {shown.map(person=><button type="button" className={'profile-item'+(profile.id===person.id?' current':'')} key={person.id} aria-pressed={profile.id===person.id} onClick={()=>choose(person.id)}>
-            <span className="mini-avatar">{person.teacher?<GraduationCap size={17}/>:person.name.charAt(0).toUpperCase()}</span>
-            <span>{person.name}{profile.id===person.id&&<small>{t('Perfil ativo','Aktives Profil')}</small>}</span>
+            <Avatar id={person.id===profile.id?currentAvatar.id:avatarFor(person.id,loadPreferences(person.id,person.name).avatar).id}/>
+            <span>{person.name}{person.teacher?<small className="profile-teacher-label">{t('Área da professora','Bereich für die Lehrkraft')}</small>:profile.id===person.id&&<small>{t('Perfil ativo','Aktives Profil')}</small>}</span>
             {profile.id===person.id&&<Check size={16}/>}
           </button>)}
         </div>
@@ -75,6 +77,19 @@ export function ProfilePage({profile,roster,choose,add}:{profile:Profile;roster:
         </details>
       </section>
       <div>
+        <section className="panel standard-panel avatar-panel">
+          <div className="panel-title">
+            <Avatar id={currentAvatar.id} className="avatar-current"/>
+            <div><h2 id="avatar-heading">{t('O meu avatar','Mein Avatar')}</h2><p aria-live="polite">{t(currentAvatar.pt,currentAvatar.de)}</p></div>
+          </div>
+          <div className="avatar-options" role="group" aria-labelledby="avatar-heading">
+            {avatars.map(item=><button type="button" className="avatar-option" key={item.id} aria-label={t(item.pt,item.de)}
+              title={t(item.pt,item.de)} aria-pressed={currentAvatar.id===item.id} onClick={()=>setPrefs({avatar:item.id})}>
+              <Avatar id={item.id}/>
+              {currentAvatar.id===item.id&&<span className="avatar-check"><Check size={12}/></span>}
+            </button>)}
+          </div>
+        </section>
         <GoalProgress/>
         <section className="panel standard-panel goal-form">
           <h2>{t('Personalizar a minha meta','Mein Lernziel festlegen')}</h2>

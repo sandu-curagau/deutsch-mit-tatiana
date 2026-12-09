@@ -8,6 +8,8 @@ import { states, countries } from '../src/data/geography'
 import { dateDE, monthNames, numberDE, timeDE } from '../src/language'
 import { reading, sentenceCorrections } from '../src/data/reading'
 import { challengeThemes } from '../src/data/challenges'
+import { a2Questions, a2Units } from '../src/data/a2'
+import { duelCards, hotelScenes, mimeCards } from '../src/data/group-games'
 
 const clips=new Map<string,{key:string;text:string;spoken:string;voice:string}>()
 function add(text:string|undefined,voice='anna',spoken?:string) {
@@ -26,6 +28,14 @@ grammar.forEach(rule=>{add(rule.example);add(rule.gap.replace('___',rule.answer)
 reading.forEach(item=>add(item.question.stem))
 sentenceCorrections.forEach(item=>add(item.question.answer))
 challengeThemes.forEach(theme=>theme.tasks.forEach(task=>{add(task.audio);add(task.reveal)}))
+a2Units.forEach(unit=>{
+  unit.examples.forEach(([example])=>add(example))
+  add(unit.sample[0])
+  a2Questions(unit).forEach(task=>{add(task.audio);add(task.reveal)})
+})
+duelCards.forEach(card=>add(card.answer))
+mimeCards.forEach(card=>add(card.model))
+hotelScenes.forEach(scene=>scene.model.forEach(line=>add(line)))
 dialogues.forEach(scene=>scene.turns.forEach(turn=>{add(turn.cue);add(turn.reply,'gast');add(turn.distractor,'gast')}))
 alphabet.forEach(([letter,,ex,,ex2])=>{
   add(letter,'anna',letter==='ß'?'Eszett':letter+'.')

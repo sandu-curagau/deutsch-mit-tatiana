@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFile, readdir, writeFile } from 'node:fs/promises'
 
 const dist=new URL('../dist/',import.meta.url)
-const shell=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./berlin.webp','./audio/index.json','./conteudo-local.json']
+const shell=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./berlin.webp','./club-avatars.webp','./club-avatars-animals.webp','./audio/index.json','./conteudo-local.json']
 for (const dir of ['assets','flags']){
   for (const file of await readdir(new URL(dir+'/',dist))) {
     if(!file.endsWith('.txt')) shell.push(`./${dir}/${file}`)

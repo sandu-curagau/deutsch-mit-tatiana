@@ -14,9 +14,13 @@ import { loadExtension } from './curriculum'
 import { LanguageContext, localeTag, useT } from './i18n'
 import { initialProfiles, loadActiveProfile, loadRoster, type Profile } from './profiles'
 import { ProfilePage } from './profile-page'
-import { Challenges } from './challenges'
+import { Avatar, avatarFor } from './avatars'
 
 const GameCenter=lazy(()=>import('./tools').then(module=>({default:module.GameCenter})))
+const GroupGames=lazy(()=>import('./group-games').then(module=>({default:module.GroupGames})))
+const A2Course=lazy(()=>import('./a2-course').then(module=>({default:module.A2Course})))
+const Challenges=lazy(()=>import('./challenges').then(module=>({default:module.Challenges})))
+const AssignedChallenge=lazy(()=>import('./assigned-challenge').then(module=>({default:module.AssignedChallenge})))
 const LearningTool=lazy(()=>import('./tools').then(module=>({default:module.LearningTool})))
 const Course=lazy(()=>import('./study').then(module=>({default:module.Course})))
 const LessonPage=lazy(()=>import('./study').then(module=>({default:module.LessonPage})))
@@ -28,19 +32,23 @@ const Conversation=lazy(()=>import('./study').then(module=>({default:module.Conv
 const Library=lazy(()=>import('./personal').then(module=>({default:module.Library})))
 const Mistakes=lazy(()=>import('./personal').then(module=>({default:module.Mistakes})))
 const ProgressPage=lazy(()=>import('./personal').then(module=>({default:module.ProgressPage})))
+const TeacherPage=lazy(()=>import('./teacher-page').then(module=>({default:module.TeacherPage})))
 const SettingsPage=lazy(()=>import('./personal').then(module=>({default:module.SettingsPage})))
 
 const navigation=[
   {label:'Estudar',items:[
     {key:'inicio',name:'Início',icon:House},
+    {key:'sala-professora',name:'Área da professora',de:'Bereich für die Lehrkraft',icon:GraduationCap},
     {key:'professora',name:'Matéria da professora',icon:BookOpen},
     {key:'curso',name:'Curso completo A1',icon:GraduationCap},
+    {key:'a2',name:'Alemão A2',de:'Deutsch A2',icon:GraduationCap},
     {key:'falar',name:'Aprender a falar',icon:Mic},
     {key:'ouvir',name:'Aprender a ouvir',icon:Headphones},
     {key:'vocabulario',name:'Vocabulário',icon:Languages},
     {key:'gramatica',name:'Gramática',icon:BookCopy},
     {key:'conversa',name:'Conversação',icon:MessageCircle},
     {key:'jogos',name:'Jogos educativos',icon:Gamepad2},
+    {key:'turma',name:'Jogos em equipa',de:'Teamspiele',icon:UsersRound},
     {key:'desafios',name:'Desafios da turma',icon:ClipboardCheck},
     {key:'hotelaria',name:'Alemão para hotelaria',icon:Hotel},
   ]},
@@ -63,11 +71,13 @@ function App(){
   const [selected,setSelected]=useState(loadActiveProfile)
   const profile=roster.find(item=>item.id===selected)??initialProfiles[0]
   function choose(id:string) {
-    if(id===profile.id||!roster.some(person=>person.id===id))return
+    const next=roster.find(person=>person.id===id)
+    if(id===profile.id||!next)return
     stopAudio()
     try {localStorage.setItem('dmt-active-profile',id)}catch{}
-    // Leaving the old session prevents accidental submission under another profile.
-    history.replaceState(null,'','#/inicio')
+    // Keep an assignment invitation open, but start a new session under the selected profile.
+    const target=next.teacher?'sala-professora':getPath().startsWith('desafios/atribuido/')?getPath():'inicio'
+    history.replaceState(null,'','#/'+target)
     setSelected(id)
     window.scrollTo(0,0)
   }
@@ -142,23 +152,27 @@ function StudyApp({profile,roster,choose,add,prefs,setPrefs}:ClassProps&{prefs:P
     return ()=>clearTimeout(timer)
   },[message])
   const activeLesson=nowPage==='aula'?lessons.find(lesson=>lesson.id===rest[0]):undefined
-  const active=activeLesson?{a1:'curso',teacher:'professora',hotel:'hotelaria'}[activeLesson.track]:nowPage
-  const navLabel=t(navigation.flatMap(group=>group.items).find(item=>item.key===active)?.name??'Centro de estudo')
+  const active=activeLesson?{a1:'curso',teacher:'professora',hotel:'hotelaria'}[activeLesson.track]:
+    nowPage==='inicio'&&profile.teacher?'sala-professora':nowPage
+  const navItem=navigation.flatMap(group=>group.items).find(item=>item.key===active)
+  const navLabel=t(navItem?.name??'Centro de estudo',navItem?.de)
   useEffect(()=>{document.title=navLabel+' · Deutsch mit Tatiana'},[navLabel])
   const name=prefs.name||profile.name
+  const avatar=avatarFor(profile.id,prefs.avatar)
   return <Context.Provider value={{progress,prefs,profileName:profile.name,go,update,setPrefs,alert:setMessage,log:(id,skill,ok,label,correction,reasoning)=>update(old=>updatePractice(old,id,skill,ok,label,correction,undefined,reasoning))}}>
     <a className="skip" href="#main" onClick={event=>{event.preventDefault();main.current?.focus()}}>{t('Saltar para o conteúdo','Zum Inhalt springen')}</a>
-    <div className="app-shell">
+    <div className={'app-shell'+(profile.teacher?' teacher-shell':'')}>
       {menu&&<button className="menu-shade" aria-label={t('Fechar menu','Menü schließen')} onClick={()=>setMenu(false)}/>}
       <aside className={'sidebar '+(menu?'open':'')} id="navigation">
         <a href={href('inicio')} className="brand" onClick={()=>setMenu(false)}><img src="./icon.svg" width="39" height="39" alt=""/><span><b>Deutsch</b><small>mit Tatiana</small></span></a>
         <nav aria-label={t('Navegação principal','Hauptnavigation')}>
           {navigation.map(group=><div className="nav-group" key={group.label}>
             <p>{t(group.label)}</p>
-            {group.items.map(({key,name,icon:Icon})=><a key={key} href={href(key)} aria-current={active===key?'page':undefined} onClick={()=>setMenu(false)}><Icon size={18}/><span>{t(name)}</span></a>)}
+            {group.items.filter(({key})=>key==='sala-professora'?profile.teacher:key!=='inicio'||!profile.teacher)
+              .map(({key,name,de,icon:Icon})=><a key={key} href={href(key)} aria-current={active===key?'page':undefined} onClick={()=>setMenu(false)}><Icon size={18}/><span>{t(name,de)}</span></a>)}
           </div>)}
         </nav>
-        <a className="sidebar-bottom" href={href('perfis')}><span className="mini-avatar">{name.charAt(0).toUpperCase()}</span><div><b>{name}</b><small>{profile.teacher?t('Professora','Lehrerin'):t('Perfil pessoal','Persönliches Profil')}</small></div></a>
+        <a className="sidebar-bottom" href={href('perfis')}><Avatar id={avatar.id}/><div><b>{name}</b><small>{profile.teacher?t('Professora','Lehrerin'):t('Perfil pessoal','Persönliches Profil')}</small></div></a>
       </aside>
       <div className="main-shell">
         <header className="toolbar">
@@ -169,7 +183,7 @@ function StudyApp({profile,roster,choose,add,prefs,setPrefs}:ClassProps&{prefs:P
             <label className="toolbar-select"><Languages size={17}/><select aria-label={t('Idioma da página','Sprache der Oberfläche')} value={prefs.locale} onChange={event=>setPrefs({locale:event.target.value==='de'?'de':'pt'})}><option value="pt" lang="pt-PT">Português</option><option value="de" lang="de">Deutsch</option></select></label>
             <label className="toolbar-select profile-select"><UsersRound size={17}/><select aria-label={t('Escolher perfil','Profil auswählen')} value={profile.id} onChange={event=>choose(event.target.value)}>{roster.map(person=><option key={person.id} value={person.id}>{person.name}</option>)}</select></label>
             <button type="button" className="icon-button plain theme-toggle" aria-label={prefs.dark?t('Ativar modo claro','Helles Design einschalten'):t('Ativar modo escuro','Dunkles Design einschalten')} onClick={()=>setPrefs({dark:!prefs.dark})}>{prefs.dark?<Sun size={20}/>:<Moon size={20}/>}</button>
-            <a className="mini-avatar" href={href('perfis')} aria-label={t('Abrir perfil pessoal','Persönliches Profil öffnen')}>{name.charAt(0).toUpperCase()}</a>
+            <a className="toolbar-avatar-link" href={href('perfis')} aria-label={t('Abrir perfil pessoal','Persönliches Profil öffnen')}><Avatar id={avatar.id}/></a>
           </div>
         </header>
         <main className="main-content" id="main" ref={main} tabIndex={-1}>
@@ -186,7 +200,8 @@ function Screen({section,parts,profile,roster,choose,add}:ClassProps&{section:st
   const t=useT()
   const {progress}=useApp()
   const rest=decode(parts[0])
-  if(section==='inicio')return <Dashboard/>
+  if(profile.teacher&&(section==='inicio'||section==='sala-professora'))return <TeacherPage profile={profile} roster={roster}/>
+  if(section==='inicio'||section==='sala-professora')return <Dashboard/>
   if(section==='professora'||section==='curso'||section==='hotelaria')return <Course track={section==='professora'?'teacher':section==='curso'?'a1':'hotel'}/>
   if(section==='aula'){
     const lesson=lessons.find(l=>l.id===rest)
@@ -198,12 +213,14 @@ function Screen({section,parts,profile,roster,choose,add}:ClassProps&{section:st
   if(section==='gramatica')return <GrammarPage target={rest}/>
   if(section==='conversa')return <Conversation target={rest}/>
   if(section==='jogos')return <GameCenter target={rest}/>
-  if(section==='desafios')return <Challenges target={rest}/>
+  if(section==='turma')return <GroupGames mode={rest}/>
+  if(section==='a2')return <A2Course unitId={rest} practice={parts[1]==='pratica'}/>
+  if(section==='desafios')return rest==='atribuido'?<AssignedChallenge token={parts[1]??''} profile={profile}/>:<Challenges target={rest}/>
   if(section==='perfis')return <ProfilePage profile={profile} roster={roster} choose={choose} add={add}/>
   if(section==='laboratorio')return <LearningTool name={rest} challenge={parts[1]==='desafio'}/>
   if(section==='testes')return <TestCenter daily={rest==='diario'} review={rest==='revisao'?Number(parts[1]):undefined} back={rest==='diario'?'inicio':'testes'}/>
   if(section==='erros')return <Mistakes/>
-  if(section==='progresso')return <ProgressPage/>
+  if(section==='progresso')return <ProgressPage profile={profile}/>
   if(section==='biblioteca')return <Library target={rest}/>
   if(section==='definicoes')return <SettingsPage/>
   return <><PageHeader title={t("Página indisponível")} description={t("Abre uma secção no menu ou retoma a aula.")}/><a className="button primary" href={href('aula/'+progress.recent)}>{t("Retomar a aula")}</a></>

@@ -8,8 +8,8 @@ import { MINUTE } from './language'
 import type { Result } from './storage'
 import { localeTag, useLocale, useT } from './i18n'
 
-type QuizOptions={items:Question[];title:string;back:string;minutes?:number;lesson?:string;test?:boolean;activity?:string;onRestart?:()=>void}
-export function Quiz({items,title,back,minutes,lesson,test,activity,onRestart}:QuizOptions){
+type QuizOptions={items:Question[];title:string;back:string;minutes?:number;lesson?:string;test?:boolean;activity?:string;onRestart?:()=>void;onBack?:()=>void}
+export function Quiz({items,title,back,minutes,lesson,test,activity,onRestart,onBack}:QuizOptions){
   const {update,log}=useApp()
   const t=useT(),locale=useLocale()
   const [index,setIndex]=useState(0)
@@ -25,6 +25,7 @@ export function Quiz({items,title,back,minutes,lesson,test,activity,onRestart}:Q
   const nextHeading=useRef<HTMLHeadingElement>(null)
   const [remaining,setRemaining]=useState(minutes?minutes*60:0)
   const q=items[index]
+  const a2=activity==='a2-practice'||activity==='a2-review'
   const choiceText=(text:string)=>q?.id.startsWith('ler-')?t(text):text
   const response=q?.order?arranged.map(i=>q.order![i]).join(' '):input.trim()
   useEffect(()=>{
@@ -63,7 +64,9 @@ export function Quiz({items,title,back,minutes,lesson,test,activity,onRestart}:Q
       <p>{t(`${finished.correct} de ${finished.total} respostas certas`,`${finished.correct} von ${finished.total} Antworten richtig`)}</p>
       <div className="score"><strong>{percent}%</strong>{test&&<><span>·</span><strong>{(finished.total?finished.correct/finished.total*20:0).toLocaleString(localeTag(locale),{maximumFractionDigits:1})} / 20</strong></>}</div>
       {lesson&&<p>{finished.total===items.length&&percent>=65?t("Aula concluída."):t("Completa a sessão com pelo menos 65% de respostas certas para concluir a aula.")}</p>}
-      <div className="actions">{onRestart&&<button className="button outline" onClick={onRestart}><RotateCcw size={17}/>{' '}{t("Novo treino")}</button>}<a className="button primary" href={href(back)}>{t("Voltar")}{' '}<ArrowRight size={17}/></a></div>
+      <div className="actions">{onRestart&&<button className="button outline" onClick={onRestart}><RotateCcw size={17}/>{' '}{t("Novo treino")}</button>}
+        {onBack?<button className="button primary" onClick={onBack}>{t("Voltar")} <ArrowRight size={17}/></button>:<a className="button primary" href={href(back)}>{t("Voltar")}{' '}<ArrowRight size={17}/></a>}
+      </div>
     </div>
     {!!corrections.length&&<section className="panel standard-panel"><h2>{t("Matéria a rever")}</h2>{corrections.map((item,i)=><div className="correction" key={i}><strong>{t(item.prompt)}</strong><p>{t('A tua resposta','Deine Antwort')} · {item.localizeChoices?t(item.answer):item.answer}</p><p>{t('Resposta modelo','Musterlösung')} · <b>{item.localizeChoices?t(item.expected):item.expected}</b></p><p>{t(item.explanation,item.explanationDE)}</p></div>)}</section>}</>
   }
@@ -73,9 +76,9 @@ export function Quiz({items,title,back,minutes,lesson,test,activity,onRestart}:Q
       <div className="quiz-meta"><Tag>{t(q.skill)}</Tag><span>{index+1} {t('de','von')} {items.length}</span>{minutes&&<span className="timer"><Timer size={17}/>{Math.floor(remaining/60)}:{String(remaining%60).padStart(2,'0')}</span>}</div>
       <Bar value={100*(index+Number(!!checked))/items.length} label={t("Exercícios respondidos")}/>
       <h2 ref={nextHeading} tabIndex={-1} lang={activity?'de':undefined}>{t(q.prompt)}</h2>
-      {q.stem&&<p className="quiz-stem">{t(q.stem)}</p>}
+      {q.stem&&<p className="quiz-stem" lang={a2?'de':undefined}>{t(q.stem)}</p>}
       {q.audio&&<div className="actions"><Sound text={q.audio} label={t("Ouvir o enunciado")}/><Sound text={q.audio} rate={0.65} label={t("Ouvir devagar")}/></div>}
-      {q.options?<div className="quiz-options">{q.options.map((option,i)=><button key={option} disabled={!!checked} className={'choice '+(checked?option===q.answer?'right':option===input?'incorrect':'':'')} onClick={()=>check(option)}><span className="choice-key">{String.fromCharCode(65+i)}</span>{choiceText(option)}{checked&&option===q.answer&&<Check size={19}/>}</button>)}</div>
+      {q.options?<div className="quiz-options">{q.options.map((option,i)=><button key={option} lang={a2?'de':undefined} disabled={!!checked} className={'choice '+(checked?option===q.answer?'right':option===input?'incorrect':'':'')} onClick={()=>check(option)}><span className="choice-key">{String.fromCharCode(65+i)}</span>{choiceText(option)}{checked&&option===q.answer&&<Check size={19}/>}</button>)}</div>
         :<form onSubmit={event=>{event.preventDefault();check(response)}}>
           {q.order?<><div className="word-order" aria-label={t("Palavras ordenadas")}>{arranged.map(i=><button type="button" className="button outline compact" key={i} disabled={!!checked} onClick={()=>setArranged(prev=>prev.filter(item=>item!==i))}>{q.order![i]}</button>)}</div>
             <div className="actions order-bank">{q.order.map((word,i)=><button type="button" className="button outline compact" key={i} disabled={!!checked||arranged.includes(i)} onClick={()=>setArranged(prev=>[...prev,i])}>{word}</button>)}</div></>
@@ -83,6 +86,7 @@ export function Quiz({items,title,back,minutes,lesson,test,activity,onRestart}:Q
           {!checked&&<button className="button primary" disabled={!response||(q.order&&arranged.length!==q.order.length)}>{t("Verificar")}{' '}<Check size={17}/></button>}
         </form>}
       {checked&&<><Feedback ok={checked.correct}><strong>{checked.correct?t("Muito bem!"):t("Compara com a resposta modelo")}</strong><p>{t(q.explanation,q.explanationDE)}</p>{(!checked.correct||activity)&&<p>{t('Resposta certa','Richtige Antwort')} · <b lang={activity?'de':undefined}>{choiceText(q.answer)}</b></p>}{checked.note&&<p>{t(checked.note)}</p>}</Feedback>
+        {a2&&q.reveal&&q.reveal!==q.answer&&<p lang="de" className="a2-quiz-model">{q.reveal}</p>}
         {q.reveal&&(activity||q.skill!=='vocabulário')&&<Sound text={q.reveal} label={t("Ouvir a resposta modelo")}/>}
         <button ref={advance} className="button primary quiz-next" onClick={()=>{if(index===items.length-1||minutes&&remaining===0)finish();else{setIndex(i=>i+1);setChecked(null);setInput('');setArranged([])}}}>{index===items.length-1||minutes&&remaining===0?t("Ver resultado"):t("Avançar")} <ArrowRight size={18}/></button>
       </>}

@@ -423,5 +423,6 @@ export function GameCenter({target}:{target:string}){
   if(target==='artigos')return <TestCenter initialMode="articles" sessionTitle="Desafio dos artigos" back="jogos"/>
   if(target==='frases')return <TestCenter initialMode="order" sessionTitle="Construtor de frases" back="jogos"/>
   if(target==='detetive')return <TestCenter initialMode="listen" sessionTitle="Detetive de áudio" back="jogos"/>
-  return <><PageHeader title={t("Jogos educativos")} description={t("Usa o que aprendeste em desafios de escuta, vocabulário e gramática.")}/><div className="tile-grid">{games.map(({title,copy,icon:Icon,to,tone})=><a href={href(to)} key={title} className="panel topic-tile"><span className={'feature-icon '+tone}><Icon size={23}/></span><h3>{t(title)}</h3><p>{t(copy)}</p><ChevronRight size={18}/></a>)}</div></>
+  return <><PageHeader title={t("Jogos educativos")} description={t("Usa o que aprendeste em desafios de escuta, vocabulário e gramática.")}
+    action={<a className="button outline" href={href('turma')}>{t('Jogos em equipa','Teamspiele')} <ChevronRight size={17}/></a>}/><div className="tile-grid">{games.map(({title,copy,icon:Icon,to,tone})=><a href={href(to)} key={title} className="panel topic-tile"><span className={'feature-icon '+tone}><Icon size={23}/></span><h3>{t(title)}</h3><p>{t(copy)}</p><ChevronRight size={18}/></a>)}</div></>
 }

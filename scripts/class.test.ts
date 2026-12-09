@@ -4,11 +4,41 @@ import { challengeThemes, dailyChallenge } from '../src/data/challenges'
 import { checkAnswer } from '../src/questions'
 import { initialProfiles } from '../src/profiles'
 import { dateKey, freshProgress, goalValue, parseProgress, updatePractice } from '../src/storage'
+import { assignmentActivity, assignmentFromToken, assignmentQuestions, assignmentToken, classReport, parseClassReport, type Assignment } from '../src/classroom'
 
-test('a turma tem 16 identificadores e perfis distintos',()=>{
-  assert.equal(initialProfiles.length,16)
-  assert.equal(new Set(initialProfiles.map(person=>person.id)).size,16)
+test('a turma tem 17 identificadores e perfis distintos',()=>{
+  assert.equal(initialProfiles.length,17)
+  assert.equal(new Set(initialProfiles.map(person=>person.id)).size,17)
   assert.equal(initialProfiles.find(person=>person.teacher)?.name,'Professora Ana Bela')
+  assert.equal(initialProfiles.find(person=>person.id==='ana-borges')?.name,'Ana Borges')
+})
+
+test('desafios da professora viajam no link e preservam caracteres alemães e portugueses',()=>{
+  const id='6f8b263d-4362-46ee-bdf8-cbaf502d7cf1'
+  const custom:Assignment={v:1,id,title:'Na estação · Am Bahnhof',due:'2026-12-15',questions:[
+    {prompt:'Wo ist der Bahnhof?',correct:'Gleich um die Ecke.',wrong1:'Um zwölf Uhr.',wrong2:'Zwei Stück.',why:'A pergunta «Wo?» é sobre o lugar.'},
+  ]}
+  const token=assignmentToken(custom)
+  assert.match(token,/^[A-Za-z0-9_-]+$/)
+  const decoded=assignmentFromToken(token)
+  assert.deepEqual(decoded,custom)
+  assert.equal(assignmentQuestions(decoded!)[0].answer,'Gleich um die Ecke.')
+  assert.equal(assignmentFromToken(assignmentToken({...custom,due:'2026-02-31'})),null)
+  assert.equal(assignmentFromToken(assignmentToken({...custom,questions:[{...custom.questions![0],wrong1:'gleich um die Ecke'}]})),null)
+  assert.equal(assignmentFromToken(token+'%'),null)
+})
+
+test('resumos transportam contagens e entregas e validam a identidade do perfil',()=>{
+  const id='6f8b263d-4362-46ee-bdf8-cbaf502d7cf1'
+  const profile=initialProfiles.find(person=>person.id==='ana-borges')!
+  const progress=updatePractice({...freshProgress(),lessons:['a2-termin']},'x','gramática',true,'label')
+  progress.history=[{id:'one',title:'Desafio',date:Date.now(),activity:assignmentActivity(id),correct:1,total:2,corrections:[]}]
+  const report=classReport(profile,progress)
+  assert.deepEqual(parseClassReport(JSON.parse(JSON.stringify(report))),report)
+  assert.deepEqual(report.assignments[id],{correct:1,total:2})
+  assert.equal(report.a2,1)
+  assert.equal(parseClassReport({...report,studentId:'ana-bela'}),null)
+  assert.equal(parseClassReport({...report,assignments:{[id]:{correct:4,total:3}}}),null)
 })
 
 test('metas semanais contam a partir de segunda-feira e excluem autoavaliações de pronúncia',()=>{

@@ -13,7 +13,7 @@ export type Progress = {
   history:Result[]; days:string[]; minutes:number; conversations:string[];
   goal?:Goal; dailyCorrect?:Record<string,number>;
 }
-export type Preferences = {name:string; dark:boolean; duration:number; rate:number; translation:boolean; ipa:boolean; recognition:boolean; level:number; locale:Locale}
+export type Preferences = {name:string; dark:boolean; duration:number; rate:number; translation:boolean; ipa:boolean; recognition:boolean; level:number; locale:Locale; avatar?:string}
 export const defaultPrefs:Preferences = {name:'Tatiana',dark:false,duration:10,rate:1,translation:true,ipa:true,recognition:false,level:0,locale:'pt'}
 export const freshProgress = ():Progress => ({schema:1,practice:{},lessons:[],recent:'t1',favorites:{Favoritos:[]},watched:[],history:[],days:[],minutes:0,conversations:[]})
 export const keyFor = (id:string,skill:Skill) => JSON.stringify([id,skill])

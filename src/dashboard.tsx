@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowRight, BookOpen, CalendarDays, ChevronRight, CircleCheck, Clock3, Flame, GraduationCap, Headphones, Hotel, Mic2, Sparkles, Target, Volume2 } from 'lucide-react'
+import { ArrowDownRight, ArrowRight, BookOpen, CalendarDays, ChevronRight, CircleCheck, Clock3, Flame, GraduationCap, Headphones, Hotel, Mic2, Sparkles, Target, UsersRound, Volume2 } from 'lucide-react'
 import { Bar, SectionHeader, Sound, Tag, href, useApp } from './components'
 import { lessons } from './data/courses'
 import { byId, dailyWords, motto } from './curriculum'
@@ -56,6 +56,14 @@ export function Dashboard(){
       <GoalProgress link/>
       <a className="panel route-row challenge-entry" href={href('desafios/dia')}>
         <span className="feature-icon amber"><Sparkles size={22}/></span><div><h3>{t('Desafio do dia','Tagesrunde')}</h3><p>{t('Faz a mesma ronda de alemão que a turma.','Spiele dieselbe Deutschrunde wie deine Lerngruppe.')}</p></div><ArrowRight size={19}/>
+      </a>
+    </div>
+    <div className="dashboard-class">
+      <a className="panel route-row challenge-entry" href={href('turma')}>
+        <span className="feature-icon lilac"><UsersRound size={22}/></span><div><h3>{t('Jogos em equipa','Teamspiele')}</h3><p>{t('Duelo da Brezel, mímica e improviso no hotel.','Brezel-Duell, Pantomime und improvisierte Hotelszenen.')}</p></div><ArrowRight size={19}/>
+      </a>
+      <a className="panel route-row challenge-entry" href={href('a2')}>
+        <span className="feature-icon blue"><GraduationCap size={22}/></span><div><h3>{t('Alemão A2','Deutsch A2')}</h3><p>{t('Oito unidades para começares o A2.','Acht Einheiten für deinen Einstieg in A2.')}</p></div><ArrowRight size={19}/>
       </a>
     </div>
     <div className="dashboard-bottom">

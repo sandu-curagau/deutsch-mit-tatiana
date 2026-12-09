@@ -17,6 +17,7 @@ export const initialProfiles: Profile[] = [
   {id:'diana',name:'Diana'},
   {id:'matondo',name:'Matondo'},
   {id:'adelia',name:'Adelia'},
+  {id:'ana-borges',name:'Ana Borges'},
 ]
 
 export function loadRoster():Profile[] {

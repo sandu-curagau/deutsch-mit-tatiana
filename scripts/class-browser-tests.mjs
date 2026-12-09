@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 const root=process.env.DMT_TEST_URL??'http://127.0.0.1:4317/'
 const channel=process.env.DMT_TEST_CHANNEL??'chrome'
-const roster=['Tatiana','Claudia Gaudencio','Cheila Bastos','Francisca Lopes','Professora Ana Bela','Gonçalo Melo','Elisabete','Flavia','Fabiana','Marisa','Pedro','Cristiano','Rodrigo','Diana','Matondo','Adelia']
+const roster=['Tatiana','Claudia Gaudencio','Cheila Bastos','Francisca Lopes','Professora Ana Bela','Gonçalo Melo','Elisabete','Flavia','Fabiana','Marisa','Pedro','Cristiano','Rodrigo','Diana','Matondo','Adelia','Ana Borges']
 const browser=await chromium.launch({channel,headless:true})
 try {
   const context=await browser.newContext()
@@ -118,7 +118,7 @@ try {
   await mobile.getByRole('combobox',{name:'Idioma da página',exact:true}).selectOption('de')
   await mobile.getByRole('heading',{name:'Dein Lernbereich',exact:true,level:1}).waitFor()
   assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
-  console.log(`Passou: ${channel}, 16 perfis, migração, isolamento, meta semanal, idioma, áudio, correções, conservação após recarga e layout móvel.`)
+  console.log(`Passou: ${channel}, 17 perfis, migração, isolamento, meta semanal, idioma, áudio, correções, conservação após recarga e layout móvel.`)
 } finally {
   await browser.close()
 }

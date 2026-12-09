@@ -5,6 +5,8 @@ import { challengeThemes, dailyChallenge } from './data/challenges'
 import { shuffle } from './language'
 import { Quiz } from './quiz'
 import { useT } from './i18n'
+import { AssignmentsList } from './assigned-challenge'
+import { readAssignments } from './classroom'
 
 const icons=[Hotel,MapPin,Coffee,Puzzle]
 const colors=['green','blue','amber','lilac']
@@ -29,6 +31,7 @@ export function Challenges({target}:{target:string}){
   return <>
     <PageHeader title={t('Desafios da turma','Übungen für die Lerngruppe')}
       description={t('Lê, ouve e responde em alemão. Depois de cada resposta, vê a solução e a explicação.','Lies, hör zu und antworte auf Deutsch. Nach jeder Antwort siehst du die Lösung und eine Erklärung.')}/>
+    <AssignmentsList assignments={readAssignments()}/>
     <div className="panel strip challenge-daily">
       <span className="feature-icon amber"><Sparkles size={24}/></span>
       <div><h3>{dailyTitle}</h3><p>{t('Quatro perguntas que mudam todos os dias. A turma pode fazer a mesma ronda.','Vier Fragen, die jeden Tag wechseln. Alle in der Lerngruppe können dieselbe Runde spielen.')}</p>

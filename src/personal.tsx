@@ -11,6 +11,9 @@ import inventory from './data/inventory.json'
 import { dailyStreak, parseProgress, skills, type Skill } from './storage'
 import { GoalProgress } from './profile-page'
 import { challengeThemes } from './data/challenges'
+import { a2Units } from './data/a2'
+import { ShareProgressButton } from './assigned-challenge'
+import type { Profile } from './profiles'
 
 export function Library({target}:{target:string}){
   const t=useT()
@@ -83,9 +86,10 @@ export function Mistakes(){
   </>
 }
 
-export function ProgressPage(){
+export function ProgressPage({profile}:{profile:Profile}){
   const t=useT()
   const {progress,prefs}=useApp()
+  const a2Done=a2Units.filter(unit=>progress.lessons.includes(unit.id)).length
   const stats=skills.map(skill=>{
     const records=Object.values(progress.practice).filter(item=>item.skill===skill)
     const right=records.reduce((sum,item)=>sum+item.correct,0)
@@ -94,6 +98,13 @@ export function ProgressPage(){
   })
   return <><PageHeader title={t("O meu progresso")} description={t("Acompanha as tuas competências, as aulas concluídas e os testes.")}/>
     <GoalProgress link/>
+    {!profile.teacher&&<section className="panel strip classroom-export">
+      <span className="feature-icon green"><Upload size={23}/></span>
+      <div><h2>{t('Partilhar progresso com a professora','Fortschritt mit der Lehrkraft teilen')}</h2>
+        <p>{t('Descarrega um resumo das tuas aulas, metas e desafios. Envia-lhe o ficheiro se estudas noutro dispositivo.','Lade einen Kurzbericht zu deinen Lektionen, Lernzielen und Aufgaben herunter. Schick ihr die Datei, wenn du auf einem anderen Gerät lernst.')}</p>
+      </div>
+      <ShareProgressButton profile={profile}/>
+    </section>}
     <div className="quick-grid">
       <div className="panel summary-card"><span className="feature-icon amber"><Flame size={24}/></span><strong>{dailyStreak(progress.days)}</strong><small>{t("Dias seguidos")}</small></div>
       <div className="panel summary-card"><span className="feature-icon blue"><ListChecks size={24}/></span><strong>{progress.lessons.length}</strong><small>{t("Aulas concluídas")}</small></div>
@@ -108,12 +119,16 @@ export function ProgressPage(){
         const total=lessons.filter(lesson=>lesson.track===track)
         const done=total.filter(lesson=>progress.lessons.includes(lesson.id)).length
         return <div className="stat-line" key={track}><div><strong>{t(label)}</strong><small>{done}/{total.length}</small></div><Bar value={done/total.length*100} label={t(label)}/></div>
-      })}</section>
+      })}
+        <div className="stat-line"><div><a href={href('a2')}><strong>{t('Alemão A2','Deutsch A2')}</strong></a><small>{a2Done}/{a2Units.length}</small></div>
+          <Bar value={a2Done/a2Units.length*100} label={t('Unidades A2 concluídas','Abgeschlossene A2-Einheiten')}/>
+        </div>
+      </section>
     </div>
     <section className="panel standard-panel"><SectionHeader title={t("Histórico de testes")} action="Fazer um teste" to="testes"/>
       {progress.history.length?<div className="history-list">{progress.history.map(item=>{
         const theme=challengeThemes.find(theme=>theme.id===item.activity)
-        const title=theme?t(...theme.name):item.activity?.startsWith('tagesrunde-')?t('Desafio do dia','Tagesrunde'):t(item.title)
+        const title=theme?t(...theme.name):item.activity==='a2-review'?t('Teste de revisão A2','A2-Wiederholungstest'):item.activity?.startsWith('tagesrunde-')?t('Desafio do dia','Tagesrunde'):t(item.title)
         return <details key={item.id}><summary><span><History size={17}/> <b>{title}</b></span><span>{new Date(item.date).toLocaleDateString(localeTag(prefs.locale))} · {item.total?Math.round(item.correct/item.total*100):0}% · {item.total?(item.correct/item.total*20).toLocaleString(localeTag(prefs.locale),{maximumFractionDigits:1}):0}/20</span></summary>
           {item.corrections.length?item.corrections.map((detail,i)=><div className="correction" key={i}><strong>{t(detail.prompt)}</strong><p>{detail.localizeChoices?t(detail.answer):detail.answer} → <b>{detail.localizeChoices?t(detail.expected):detail.expected}</b></p><p>{t(detail.explanation,detail.explanationDE)}</p></div>):<p>{t("Todas as respostas certas.")}</p>}
         </details>

@@ -9,11 +9,10 @@ import { grammar } from './data/grammar'
 import { alternativeVideo, resources, videos, worksheetFiles } from './data/sources'
 import inventory from './data/inventory.json'
 import { dailyStreak, parseProgress, skills, type Skill } from './storage'
-import { GoalProgress } from './profile-page'
+import { GoalProgress } from './goal-progress'
 import { challengeThemes } from './data/challenges'
 import { a2Units } from './data/a2'
 import { ShareProgressButton } from './assigned-challenge'
-import type { Profile } from './profiles'
 
 export function Library({target}:{target:string}){
   const t=useT()
@@ -86,9 +85,9 @@ export function Mistakes(){
   </>
 }
 
-export function ProgressPage({profile}:{profile:Profile}){
+export function ProgressPage(){
   const t=useT()
-  const {progress,prefs}=useApp()
+  const {progress,prefs,profile}=useApp()
   const a2Done=a2Units.filter(unit=>progress.lessons.includes(unit.id)).length
   const stats=skills.map(skill=>{
     const records=Object.values(progress.practice).filter(item=>item.skill===skill)
@@ -101,9 +100,9 @@ export function ProgressPage({profile}:{profile:Profile}){
     {!profile.teacher&&<section className="panel strip classroom-export">
       <span className="feature-icon green"><Upload size={23}/></span>
       <div><h2>{t('Partilhar progresso com a professora','Fortschritt mit der Lehrkraft teilen')}</h2>
-        <p>{t('Descarrega um resumo das tuas aulas, metas e desafios. Envia-lhe o ficheiro se estudas noutro dispositivo.','Lade einen Kurzbericht zu deinen Lektionen, Lernzielen und Aufgaben herunter. Schick ihr die Datei, wenn du auf einem anderen Gerät lernst.')}</p>
+        <p>{t('Descarrega um resumo das tuas aulas, metas e desafios e envia-o à professora.','Lade einen Kurzbericht zu deinen Lektionen, Lernzielen und Aufgaben herunter und schick ihn deiner Lehrkraft.')}</p>
       </div>
-      <ShareProgressButton profile={profile}/>
+      <ShareProgressButton/>
     </section>}
     <div className="quick-grid">
       <div className="panel summary-card"><span className="feature-icon amber"><Flame size={24}/></span><strong>{dailyStreak(progress.days)}</strong><small>{t("Dias seguidos")}</small></div>
@@ -139,7 +138,7 @@ export function ProgressPage({profile}:{profile:Profile}){
 
 export function SettingsPage(){
   const t=useT()
-  const {prefs,setPrefs,progress,update,alert}=useApp()
+  const {prefs,setPrefs,progress,update,alert,profile}=useApp()
   const [selected,setSelected]=useState(lessons[0].id)
   const [offline,setOffline]=useState('')
   const [downloading,setDownloading]=useState(false)
@@ -157,7 +156,7 @@ export function SettingsPage(){
   function exportFile(){
     const link=document.createElement('a')
     const url=URL.createObjectURL(new Blob([JSON.stringify(progress,null,2)],{type:'application/json'}))
-    const name=prefs.name.trim().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')
+    const name=profile.name.replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')
     link.href=url;link.download=name?`deutsch-mit-tatiana-${name}-progresso.json`:'deutsch-mit-tatiana-progresso.json';link.click()
     setTimeout(()=>URL.revokeObjectURL(url),1200)
   }
@@ -171,8 +170,7 @@ export function SettingsPage(){
   }
   return <><PageHeader title={t("Definições")} description={t("Personaliza as sessões, configura o áudio e guarda uma cópia do teu progresso.")}/>
     <div className="panel standard-panel"><h2>{t("O teu estudo")}</h2>
-      <div className="field-grid"><label className="field">{t("Nome mostrado")}<input maxLength={45} value={prefs.name} onChange={e=>setPrefs({name:e.target.value})}/></label>
-      <label className="field">{t("Duração do treino diário")}<select value={prefs.duration} onChange={e=>setPrefs({duration:Number(e.target.value)})}>{[5,10,15,20,30].map(n=><option key={n} value={n}>{n}{' '}{t("minutos")}</option>)}</select></label></div>
+      <div className="field-grid"><label className="field">{t("Duração do treino diário")}<select value={prefs.duration} onChange={e=>setPrefs({duration:Number(e.target.value)})}>{[5,10,15,20,30].map(n=><option key={n} value={n}>{n}{' '}{t("minutos")}</option>)}</select></label></div>
       <div className="switch-list">
         <label><input type="checkbox" checked={prefs.dark} onChange={e=>setPrefs({dark:e.target.checked})}/>{' '}{t("Modo escuro")}</label>
         <label><input type="checkbox" checked={prefs.translation} onChange={e=>setPrefs({translation:e.target.checked})}/>{' '}{t("Mostrar tradução nos cartões")}</label>

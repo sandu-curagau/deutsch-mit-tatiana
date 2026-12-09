@@ -2,16 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { challengeThemes, dailyChallenge } from '../src/data/challenges'
 import { checkAnswer } from '../src/questions'
-import { initialProfiles } from '../src/profiles'
+import { profileIdPattern, type Profile } from '../src/profiles'
 import { dateKey, freshProgress, goalValue, parseProgress, updatePractice } from '../src/storage'
 import { assignmentActivity, assignmentFromToken, assignmentQuestions, assignmentToken, classReport, parseClassReport, type Assignment } from '../src/classroom'
-
-test('a turma tem 17 identificadores e perfis distintos',()=>{
-  assert.equal(initialProfiles.length,17)
-  assert.equal(new Set(initialProfiles.map(person=>person.id)).size,17)
-  assert.equal(initialProfiles.find(person=>person.teacher)?.name,'Professora Ana Bela')
-  assert.equal(initialProfiles.find(person=>person.id==='ana-borges')?.name,'Ana Borges')
-})
 
 test('desafios da professora viajam no link e preservam caracteres alemães e portugueses',()=>{
   const id='6f8b263d-4362-46ee-bdf8-cbaf502d7cf1'
@@ -30,14 +23,19 @@ test('desafios da professora viajam no link e preservam caracteres alemães e po
 
 test('resumos transportam contagens e entregas e validam a identidade do perfil',()=>{
   const id='6f8b263d-4362-46ee-bdf8-cbaf502d7cf1'
-  const profile=initialProfiles.find(person=>person.id==='ana-borges')!
+  const profile:Profile={id:crypto.randomUUID(),name:'Ana Borges',avatar:'capybara-orange',teacher:false}
   const progress=updatePractice({...freshProgress(),lessons:['a2-termin']},'x','gramática',true,'label')
   progress.history=[{id:'one',title:'Desafio',date:Date.now(),activity:assignmentActivity(id),correct:1,total:2,corrections:[]}]
   const report=classReport(profile,progress)
   assert.deepEqual(parseClassReport(JSON.parse(JSON.stringify(report))),report)
   assert.deepEqual(report.assignments[id],{correct:1,total:2})
   assert.equal(report.a2,1)
-  assert.equal(parseClassReport({...report,studentId:'ana-bela'}),null)
+  assert.match(report.studentId,profileIdPattern)
+  assert.equal(report.studentName,'Ana Borges')
+  assert.equal(report.studentAvatar,'capybara-orange')
+  const {studentAvatar,...oldReport}=report
+  assert.deepEqual(parseClassReport({...oldReport,studentId:'ana-borges'}),{...oldReport,studentId:'ana-borges'})
+  assert.equal(parseClassReport({...report,studentId:'__proto__'}),null)
   assert.equal(parseClassReport({...report,assignments:{[id]:{correct:4,total:3}}}),null)
 })
 

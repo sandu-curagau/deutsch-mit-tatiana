@@ -18,6 +18,13 @@ async function opened(page,route,title){
   await page.goto(root+'#/'+route)
   await page.getByRole('heading',{name:title,level:1,exact:true}).waitFor()
 }
+async function setup(page){
+  await page.goto(root)
+  await page.getByRole('textbox',{name:'O teu nome',exact:true}).fill('Perfil de ensaio')
+  await page.getByRole('button',{name:'Mocho de óculos',exact:true}).click()
+  await page.getByRole('button',{name:'Começar',exact:true}).click()
+  await page.getByRole('heading',{name:routes.inicio,level:1,exact:true}).waitFor()
+}
 async function testChannel(channel){
   const browser=await chromium.launch({channel,headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
   try {
@@ -37,6 +44,7 @@ async function testChannel(channel){
     const errors=[]
     page.on('pageerror',err=>errors.push(err.message))
     page.on('console',message=>{if(message.type()==='error')errors.push(message.text())})
+    await setup(page)
     for(const [route,title] of Object.entries(routes))await opened(page,route,title)
     assert.equal(await page.locator('.number-list > div').count(),20)
     await opened(page,'definicoes',routes.definicoes)
@@ -133,7 +141,7 @@ async function testChannel(channel){
       await context.setOffline(false)
     }
     const mobile=await browser.newPage({...devices['Pixel 7']})
-    await opened(mobile,'inicio',routes.inicio)
+    await setup(mobile)
     assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
     await mobile.getByRole('button',{name:'Abrir menu'}).click()
     await mobile.getByRole('navigation').getByRole('link',{name:'Matéria da professora',exact:true}).click()

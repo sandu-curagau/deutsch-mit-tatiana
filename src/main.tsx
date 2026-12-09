@@ -6,14 +6,14 @@ import '@fontsource-variable/manrope'
 import './styles.css'
 import { Dashboard } from './dashboard'
 import { Context, href, PageHeader, useApp } from './components'
-import { updatePractice, loadPreferences, savePreferences, loadProgress, saveProgress, stageProgress, freshProgress, type Preferences, type Progress } from './storage'
+import { updatePractice, loadPreferences, savePreferences, loadProgress, saveProgress, stageProgress, freshProgress, defaultPrefs, type Locale, type Preferences, type Progress } from './storage'
 import { lessons } from './data/courses'
 import { TestCenter } from './quiz'
 import { audioAssets, stopAudio } from './audio'
 import { loadExtension } from './curriculum'
 import { LanguageContext, localeTag, useT } from './i18n'
-import { initialProfiles, loadActiveProfile, loadRoster, type Profile } from './profiles'
-import { ProfilePage } from './profile-page'
+import { loadLegacyProfile, loadLocalProfile, localProfileKey, saveLocalProfile, type LegacyProfile, type Profile, type ProfileDraft } from './profiles'
+import { ProfileSetup } from './profile-setup'
 import { Avatar, avatarFor } from './avatars'
 
 const GameCenter=lazy(()=>import('./tools').then(module=>({default:module.GameCenter})))
@@ -32,6 +32,7 @@ const Conversation=lazy(()=>import('./study').then(module=>({default:module.Conv
 const Library=lazy(()=>import('./personal').then(module=>({default:module.Library})))
 const Mistakes=lazy(()=>import('./personal').then(module=>({default:module.Mistakes})))
 const ProgressPage=lazy(()=>import('./personal').then(module=>({default:module.ProgressPage})))
+const ProfilePage=lazy(()=>import('./profile-page').then(module=>({default:module.ProfilePage})))
 const TeacherPage=lazy(()=>import('./teacher-page').then(module=>({default:module.TeacherPage})))
 const SettingsPage=lazy(()=>import('./personal').then(module=>({default:module.SettingsPage})))
 
@@ -53,7 +54,7 @@ const navigation=[
     {key:'hotelaria',name:'Alemão para hotelaria',icon:Hotel},
   ]},
   {label:'Acompanhar',items:[
-    {key:'perfis',name:'Perfis da turma',icon:UsersRound},
+    {key:'perfis',name:'O meu perfil',de:'Mein Profil',icon:UsersRound},
     {key:'testes',name:'Testes e avaliações',icon:ClipboardCheck},
     {key:'erros',name:'Os meus erros',icon:CircleAlert},
     {key:'progresso',name:'O meu progresso',icon:ChartNoAxesCombined},
@@ -67,34 +68,49 @@ function decode(path:string|undefined){
 }
 let extensionReady:Promise<void>|undefined
 function App(){
-  const [roster,setRoster]=useState(loadRoster)
-  const [selected,setSelected]=useState(loadActiveProfile)
-  const profile=roster.find(item=>item.id===selected)??initialProfiles[0]
-  function choose(id:string) {
-    const next=roster.find(person=>person.id===id)
-    if(id===profile.id||!next)return
-    stopAudio()
-    try {localStorage.setItem('dmt-active-profile',id)}catch{}
-    // Keep an assignment invitation open, but start a new session under the selected profile.
-    const target=next.teacher?'sala-professora':getPath().startsWith('desafios/atribuido/')?getPath():'inicio'
-    history.replaceState(null,'','#/'+target)
-    setSelected(id)
-    window.scrollTo(0,0)
+  const [profile,setProfile]=useState(loadLocalProfile)
+  const [legacy,setLegacy]=useState<LegacyProfile|null|undefined>()
+  useEffect(()=>{
+    if(profile||legacy!==undefined)return
+    let active=true
+    void loadLegacyProfile().then(value=>{if(active)setLegacy(value)},()=>{if(active)setLegacy(null)})
+    return ()=>{active=false}
+  },[profile,legacy])
+  useEffect(()=>{
+    function sync(event:StorageEvent) {
+      if(event.key===localProfileKey||event.key===null)setProfile(loadLocalProfile())
+    }
+    window.addEventListener('storage',sync)
+    return ()=>window.removeEventListener('storage',sync)
+  },[])
+  if(profile) {
+    const id=profile.id
+    function editProfile(patch:Partial<Pick<Profile,'name'|'avatar'>>) {
+      const current=loadLocalProfile()
+      if(!current||current.id!==id)return false
+      const next={...current,...patch}
+      try {saveLocalProfile(next)}catch{return false}
+      setProfile(next)
+      return true
+    }
+    return <ProfileApp key={profile.id} profile={profile} editProfile={editProfile}/>
   }
-  function add(name:string){
-    if(!name.trim()||name.trim().length>60)return false
-    const person={id:'custom-'+crypto.randomUUID(),name:name.trim()}
-    const next=[...roster,person]
-    try {localStorage.setItem('dmt-class-profiles',JSON.stringify(next.filter(item=>item.id.startsWith('custom-'))))}
-    catch{return false}
-    setRoster(next)
-    return true
+  if(legacy===undefined)return <main className="profile-setup"><div className="loading"><AudioLines size={25}/> A carregar…</div></main>
+  async function create(draft:ProfileDraft,locale:Locale,recover:boolean) {
+    const pending={id:crypto.randomUUID(),...draft}
+    if(recover&&legacy)await saveProgress(legacy.progress,pending.id)
+    const existing=loadLocalProfile()
+    if(existing){setProfile(existing);return}
+    const prefs=recover&&legacy?legacy.prefs:defaultPrefs
+    savePreferences({...prefs,locale},pending.id)
+    saveLocalProfile(pending)
+    setProfile(pending)
   }
-  return <ProfileApp key={profile.id} profile={profile} roster={roster} choose={choose} add={add}/>
+  return <ProfileSetup legacy={legacy} create={create}/>
 }
-type ClassProps={profile:Profile;roster:Profile[];choose:(id:string)=>void;add:(name:string)=>boolean}
+type ClassProps={profile:Profile;editProfile:(patch:Partial<Pick<Profile,'name'|'avatar'>>)=>boolean}
 function ProfileApp(props:ClassProps){
-  const [prefs,setPrefsState]=useState(()=>loadPreferences(props.profile.id,props.profile.name))
+  const [prefs,setPrefsState]=useState(()=>loadPreferences(props.profile.id))
   const latestPrefs=useRef(prefs)
   function setPrefs(patch:Partial<Preferences>){
     const next={...latestPrefs.current,...patch}
@@ -104,7 +120,7 @@ function ProfileApp(props:ClassProps){
   }
   return <LanguageContext.Provider value={prefs.locale}><StudyApp {...props} prefs={prefs} setPrefs={setPrefs}/></LanguageContext.Provider>
 }
-function StudyApp({profile,roster,choose,add,prefs,setPrefs}:ClassProps&{prefs:Preferences;setPrefs:(patch:Partial<Preferences>)=>void}){
+function StudyApp({profile,editProfile,prefs,setPrefs}:ClassProps&{prefs:Preferences;setPrefs:(patch:Partial<Preferences>)=>void}){
   const t=useT()
   const [path,setPath]=useState(getPath)
   const [ready,setReady]=useState(false)
@@ -157,9 +173,9 @@ function StudyApp({profile,roster,choose,add,prefs,setPrefs}:ClassProps&{prefs:P
   const navItem=navigation.flatMap(group=>group.items).find(item=>item.key===active)
   const navLabel=t(navItem?.name??'Centro de estudo',navItem?.de)
   useEffect(()=>{document.title=navLabel+' · Deutsch mit Tatiana'},[navLabel])
-  const name=prefs.name||profile.name
-  const avatar=avatarFor(profile.id,prefs.avatar)
-  return <Context.Provider value={{progress,prefs,profileName:profile.name,go,update,setPrefs,alert:setMessage,log:(id,skill,ok,label,correction,reasoning)=>update(old=>updatePractice(old,id,skill,ok,label,correction,undefined,reasoning))}}>
+  const name=profile.name
+  const avatar=avatarFor(profile.avatar)
+  return <Context.Provider value={{progress,prefs,profile,editProfile,go,update,setPrefs,alert:setMessage,log:(id,skill,ok,label,correction,reasoning)=>update(old=>updatePractice(old,id,skill,ok,label,correction,undefined,reasoning))}}>
     <a className="skip" href="#main" onClick={event=>{event.preventDefault();main.current?.focus()}}>{t('Saltar para o conteúdo','Zum Inhalt springen')}</a>
     <div className={'app-shell'+(profile.teacher?' teacher-shell':'')}>
       {menu&&<button className="menu-shade" aria-label={t('Fechar menu','Menü schließen')} onClick={()=>setMenu(false)}/>}
@@ -181,14 +197,13 @@ function StudyApp({profile,roster,choose,add,prefs,setPrefs}:ClassProps&{prefs:P
           </div>
           <div className="toolbar-right">
             <label className="toolbar-select"><Languages size={17}/><select aria-label={t('Idioma da página','Sprache der Oberfläche')} value={prefs.locale} onChange={event=>setPrefs({locale:event.target.value==='de'?'de':'pt'})}><option value="pt" lang="pt-PT">Português</option><option value="de" lang="de">Deutsch</option></select></label>
-            <label className="toolbar-select profile-select"><UsersRound size={17}/><select aria-label={t('Escolher perfil','Profil auswählen')} value={profile.id} onChange={event=>choose(event.target.value)}>{roster.map(person=><option key={person.id} value={person.id}>{person.name}</option>)}</select></label>
             <button type="button" className="icon-button plain theme-toggle" aria-label={prefs.dark?t('Ativar modo claro','Helles Design einschalten'):t('Ativar modo escuro','Dunkles Design einschalten')} onClick={()=>setPrefs({dark:!prefs.dark})}>{prefs.dark?<Sun size={20}/>:<Moon size={20}/>}</button>
-            <a className="toolbar-avatar-link" href={href('perfis')} aria-label={t('Abrir perfil pessoal','Persönliches Profil öffnen')}><Avatar id={avatar.id}/></a>
+            <a className="toolbar-avatar-link" href={href('perfis')} title={name} aria-label={t('Abrir perfil pessoal','Persönliches Profil öffnen')}><Avatar id={avatar.id}/></a>
           </div>
         </header>
         <main className="main-content" id="main" ref={main} tabIndex={-1}>
           <Suspense fallback={<div className="loading"><AudioLines size={25}/> {t('A carregar a secção…','Abschnitt wird geladen …')}</div>}>
-            {ready?<Screen section={nowPage} parts={rest} key={path} profile={profile} roster={roster} choose={choose} add={add}/>:<div className="loading"><AudioLines size={25}/> {t('A carregar o teu espaço de estudo…','Dein Lernbereich wird geladen …')}</div>}
+            {ready?<Screen section={nowPage} parts={rest} key={path}/>:<div className="loading"><AudioLines size={25}/> {t('A carregar o teu espaço de estudo…','Dein Lernbereich wird geladen …')}</div>}
           </Suspense>
         </main>
       </div>
@@ -196,11 +211,11 @@ function StudyApp({profile,roster,choose,add,prefs,setPrefs}:ClassProps&{prefs:P
     {message&&<div className="toast" role="status"><CircleAlert size={20}/><span>{t(message)}</span><button className="icon-button plain" aria-label={t('Fechar aviso','Hinweis schließen')} onClick={()=>setMessage('')}><X size={18}/></button></div>}
   </Context.Provider>
 }
-function Screen({section,parts,profile,roster,choose,add}:ClassProps&{section:string;parts:string[]}){
+function Screen({section,parts}:{section:string;parts:string[]}){
   const t=useT()
-  const {progress}=useApp()
+  const {progress,profile}=useApp()
   const rest=decode(parts[0])
-  if(profile.teacher&&(section==='inicio'||section==='sala-professora'))return <TeacherPage profile={profile} roster={roster}/>
+  if(profile.teacher&&(section==='inicio'||section==='sala-professora'))return <TeacherPage/>
   if(section==='inicio'||section==='sala-professora')return <Dashboard/>
   if(section==='professora'||section==='curso'||section==='hotelaria')return <Course track={section==='professora'?'teacher':section==='curso'?'a1':'hotel'}/>
   if(section==='aula'){
@@ -215,12 +230,12 @@ function Screen({section,parts,profile,roster,choose,add}:ClassProps&{section:st
   if(section==='jogos')return <GameCenter target={rest}/>
   if(section==='turma')return <GroupGames mode={rest}/>
   if(section==='a2')return <A2Course unitId={rest} practice={parts[1]==='pratica'}/>
-  if(section==='desafios')return rest==='atribuido'?<AssignedChallenge token={parts[1]??''} profile={profile}/>:<Challenges target={rest}/>
-  if(section==='perfis')return <ProfilePage profile={profile} roster={roster} choose={choose} add={add}/>
+  if(section==='desafios')return rest==='atribuido'?<AssignedChallenge token={parts[1]??''}/>:<Challenges target={rest}/>
+  if(section==='perfis')return <ProfilePage/>
   if(section==='laboratorio')return <LearningTool name={rest} challenge={parts[1]==='desafio'}/>
   if(section==='testes')return <TestCenter daily={rest==='diario'} review={rest==='revisao'?Number(parts[1]):undefined} back={rest==='diario'?'inicio':'testes'}/>
   if(section==='erros')return <Mistakes/>
-  if(section==='progresso')return <ProgressPage profile={profile}/>
+  if(section==='progresso')return <ProgressPage/>
   if(section==='biblioteca')return <Library target={rest}/>
   if(section==='definicoes')return <SettingsPage/>
   return <><PageHeader title={t("Página indisponível")} description={t("Abre uma secção no menu ou retoma a aula.")}/><a className="button primary" href={href('aula/'+progress.recent)}>{t("Retomar a aula")}</a></>

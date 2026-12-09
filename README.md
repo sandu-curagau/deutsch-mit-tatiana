@@ -14,9 +14,11 @@ npm run preview
 
 Abre [Deutsch mit Tatiana](http://127.0.0.1:4317/). O modo de produção ativa o service worker. Para alterar a interface durante o desenvolvimento, usa `npm run dev` e abre a porta 5173.
 
-## Perfis da turma
+## Perfil e progresso
 
-Usa o seletor de perfil no topo ou a página **Perfis da turma**. Cada perfil tem as suas preferências de idioma, os seus favoritos, metas e histórico. O progresso anterior pertence ao perfil Tatiana. Os perfis são locais ao navegador e o seletor dá acesso a todos os perfis guardados nessa instalação. A exportação e a importação nas Definições permitem levar uma cópia do progresso individual para outra instalação.
+No primeiro acesso, escolhe um nome e um avatar. Cada navegador tem um perfil e um ID próprio. Ao atualizar a partir de uma versão anterior, podes trazer o progresso do último perfil usado nesse navegador para o novo perfil. Em **Definições**, podes guardar uma cópia de segurança e importá-la noutro navegador.
+
+Em **O meu perfil**, usa **Descarregar resumo para a professora** e envia-lhe o ficheiro JSON. O resumo inclui o nome e o ID do aluno. A opção **Usar a área da professora** está disponível na criação do perfil. Nesse painel, usa **Importar resumos** para carregar um ou vários ficheiros e consultar o resumo mais recente de cada ID.
 
 A meta pode medir dias de estudo ou respostas certas na semana, a contar de segunda-feira, ou o total de aulas concluídas. Os desafios incluem 20 tarefas em alemão e uma seleção diária de quatro perguntas. Cada tarefa tem uma resposta modelo e uma explicação em português e em alemão. As explicações das respostas erradas também aparecem na página **Os meus erros**.
 

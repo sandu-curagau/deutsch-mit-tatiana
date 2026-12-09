@@ -3,7 +3,7 @@ import { challengeThemes } from './data/challenges'
 import { lessons } from './data/courses'
 import { normalise } from './language'
 import { goalValue, goalLimits, skills, type Goal, type Progress, type Skill } from './storage'
-import { initialProfiles, type Profile } from './profiles'
+import { maxProfileNameLength, profileIdPattern, type Profile } from './profiles'
 import type { Question } from './questions'
 
 export const classroomBank=[
@@ -17,7 +17,7 @@ export type Assignment={v:1;id:string;title:string;due:string}&AssignmentContent
 export type SavedAssignment={value:Assignment;token:string;owned:boolean}
 export type ClassResult={correct:number;total:number}
 export type ClassReport={
-  v:1;studentId:string;studentName:string;exportedAt:number
+  v:1;studentId:string;studentName:string;studentAvatar?:string;exportedAt:number
   a1:number;a2:number;lessons:number;minutes:number;daysThisWeek:number
   goal?:{kind:Goal['kind'];target:number;value:number}
   scores:Partial<Record<Skill,ClassResult>>
@@ -31,7 +31,7 @@ const record=(value:unknown):value is Record<string,unknown>=>!!value&&typeof va
 const integer=(value:unknown,max=1_000_000_000):value is number=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0&&value<=max
 const cappedText=(value:unknown,max:number):value is string=>typeof value==='string'&&value.trim().length>0&&value.length<=max
 const incomingId=(value:unknown):value is string=>typeof value==='string'&&
-  (initialProfiles.some(profile=>!profile.teacher&&profile.id===value)||(value.startsWith('custom-')&&uuid.test(value.slice(7))))
+  (profileIdPattern.test(value)||value.length<=80&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value))
 const result=(value:unknown):value is ClassResult=>record(value)&&integer(value.correct)&&integer(value.total)&&value.correct<=value.total
 const dueDate=(value:unknown):value is string=>typeof value==='string'&&(value===''||
   (/^20\d{2}-\d{2}-\d{2}$/.test(value)&&new Date(value).toJSON()?.slice(0,10)===value))
@@ -119,7 +119,7 @@ export function classReport(profile:Profile,progress:Progress):ClassReport {
     }
   }
   return {
-    v:1,studentId:profile.id,studentName:profile.name,exportedAt:Date.now(),
+    v:1,studentId:profile.id,studentName:profile.name,studentAvatar:profile.avatar,exportedAt:Date.now(),
     a1:lessons.filter(item=>item.track==='a1'&&done.has(item.id)).length,
     a2:a2Units.filter(item=>done.has(item.id)).length,
     lessons:done.size,minutes:progress.minutes,daysThisWeek:goalValue(progress,'days'),
@@ -129,7 +129,8 @@ export function classReport(profile:Profile,progress:Progress):ClassReport {
 }
 
 export function parseClassReport(data:unknown):ClassReport|null {
-  if(!record(data)||data.v!==1||!incomingId(data.studentId)||!cappedText(data.studentName,60)||
+  if(!record(data)||data.v!==1||!incomingId(data.studentId)||!cappedText(data.studentName,maxProfileNameLength)||
+    (data.studentAvatar!==undefined&&!cappedText(data.studentAvatar,40))||
     !integer(data.exportedAt,8_640_000_000_000_000)||!integer(data.a1)||!integer(data.a2)||!integer(data.lessons)||
     data.a1+data.a2>data.lessons||!integer(data.minutes)||!integer(data.daysThisWeek,7)||!record(data.assignments)||!record(data.scores))return null
   const scores:ClassReport['scores']={}
@@ -150,7 +151,7 @@ export function parseClassReport(data:unknown):ClassReport|null {
     if(!integer(data.goal.target,goalLimits[kind])||data.goal.target<1||!integer(data.goal.value))return null
     goal={kind,target:data.goal.target,value:data.goal.value}
   }
-  return {v:1,studentId:data.studentId,studentName:data.studentName,exportedAt:data.exportedAt,a1:data.a1,a2:data.a2,
+  return {v:1,studentId:data.studentId,studentName:data.studentName.trim(),...(data.studentAvatar&&{studentAvatar:data.studentAvatar}),exportedAt:data.exportedAt,a1:data.a1,a2:data.a2,
     lessons:data.lessons,minutes:data.minutes,daysThisWeek:data.daysThisWeek,...(goal&&{goal}),scores,assignments}
 }
 

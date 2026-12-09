@@ -13,8 +13,8 @@ export type Progress = {
   history:Result[]; days:string[]; minutes:number; conversations:string[];
   goal?:Goal; dailyCorrect?:Record<string,number>;
 }
-export type Preferences = {name:string; dark:boolean; duration:number; rate:number; translation:boolean; ipa:boolean; recognition:boolean; level:number; locale:Locale; avatar?:string}
-export const defaultPrefs:Preferences = {name:'Tatiana',dark:false,duration:10,rate:1,translation:true,ipa:true,recognition:false,level:0,locale:'pt'}
+export type Preferences = {dark:boolean; duration:number; rate:number; translation:boolean; ipa:boolean; recognition:boolean; level:number; locale:Locale}
+export const defaultPrefs:Preferences = {dark:false,duration:10,rate:1,translation:true,ipa:true,recognition:false,level:0,locale:'pt'}
 export const freshProgress = ():Progress => ({schema:1,practice:{},lessons:[],recent:'t1',favorites:{Favoritos:[]},watched:[],history:[],days:[],minutes:0,conversations:[]})
 export const keyFor = (id:string,skill:Skill) => JSON.stringify([id,skill])
 export const dateKey = (date:Date) => [date.getFullYear(),date.getMonth()+1,date.getDate()].join('-')
@@ -107,12 +107,18 @@ export async function saveProgress(value:Progress,profile='tatiana') {
     }
   } catch {}
 }
-export function loadPreferences(profile='tatiana',name='Tatiana'):Preferences {
-  const defaults={...defaultPrefs,name}
+function storedPreferences(profile:string):Partial<Preferences>&{name?:unknown;avatar?:unknown} {
   try {
-    const prefs={...defaults,...JSON.parse(localStorage.getItem(profileKey('dmt-preferences',profile))??'{}')}
-    return {...prefs,locale:prefs.locale==='de'?'de':'pt'}
-  } catch {return defaults}
+    return JSON.parse(localStorage.getItem(profileKey('dmt-preferences',profile))??'{}')??{}
+  } catch {return {}}
+}
+export function legacyIdentity(profile:string) {
+  const {name,avatar}=storedPreferences(profile)
+  return {name,avatar}
+}
+export function loadPreferences(profile='tatiana'):Preferences {
+  const {name:_name,avatar:_avatar,...stored}=storedPreferences(profile)
+  return {...defaultPrefs,...stored,locale:stored.locale==='de'?'de':'pt'}
 }
 export function savePreferences(value:Preferences,profile='tatiana'){
   try {localStorage.setItem(profileKey('dmt-preferences',profile),JSON.stringify(value))}catch{}

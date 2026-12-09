@@ -3,11 +3,11 @@ import { Bar, SectionHeader, Sound, Tag, href, useApp } from './components'
 import { lessons } from './data/courses'
 import { byId, dailyWords, motto } from './curriculum'
 import { dailyStreak } from './storage'
-import { GoalProgress } from './profile-page'
+import { GoalProgress } from './goal-progress'
 import { localeTag, useT } from './i18n'
 
 export function Dashboard(){
-  const {prefs,profileName,progress}=useApp()
+  const {prefs,profile,progress}=useApp()
   const t=useT()
   const next=lessons.find(item=>item.id===progress.recent)??lessons[0]
   const a1Done=lessons.filter(item=>item.track==='a1'&&progress.lessons.includes(item.id)).length
@@ -32,7 +32,7 @@ export function Dashboard(){
         <img src="./berlin.webp" alt="" className="berlin" fetchPriority="high"/>
         <div className="welcome-copy">
           <div className="welcome-tag"><span className="german-flag"/>{' '}{t("O TEU PERCURSO A1")}</div>
-          <h2 lang="de">Hallo, {prefs.name||profileName}!</h2>
+          <h2 lang="de">Hallo, {profile.name}!</h2>
           <p>{t("Ouve, fala e ganha confiança em alemão, um passo de cada vez.")}</p>
           <a className="button gold" href={href('aula/'+next.id)}>{t("Continuar a aprender")}{' '}<ArrowRight size={17}/></a>
         </div>

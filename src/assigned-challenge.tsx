@@ -4,30 +4,30 @@ import { assignmentActivity, assignmentFromToken, assignmentQuestions, assignmen
 import { PageHeader, href, useApp } from './components'
 import { localeTag, useLocale, useT } from './i18n'
 import { shuffle } from './language'
-import type { Profile } from './profiles'
 import { Quiz } from './quiz'
 
 export function dueLabel(date:string,locale:ReturnType<typeof useLocale>) {
   return new Date(date+'T12:00:00').toLocaleDateString(localeTag(locale))
 }
 
-export function ShareProgressButton({profile}:{profile:Profile}) {
-  const {progress}=useApp()
+export function ShareProgressButton({primary=false}:{primary?:boolean}) {
+  const {profile,progress}=useApp()
   const t=useT()
-  return <button type="button" className="button outline" onClick={()=>{
+  return <button type="button" className={'button '+(primary?'primary':'outline')} onClick={()=>{
     const report=classReport(profile,progress)
     const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}))
     const link=document.createElement('a')
     link.href=url
-    link.download=`resumo-${profile.id}-${new Date(report.exportedAt).toISOString().slice(0,10)}.json`
+    const name=profile.name.normalize('NFC').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')
+    link.download=`resumo-${name||'aluno'}-${profile.id}-${new Date(report.exportedAt).toISOString().slice(0,10)}.json`
     link.click()
     window.setTimeout(()=>URL.revokeObjectURL(url),1000)
   }}><Download size={17}/> {t('Descarregar resumo para a professora','Kurzbericht für die Lehrkraft herunterladen')}</button>
 }
 
-export function AssignedChallenge({token,profile}:{token:string;profile:Profile}) {
+export function AssignedChallenge({token}:{token:string}) {
   const t=useT(),locale=useLocale()
-  const {progress}=useApp()
+  const {progress,profile}=useApp()
   const [assignment]=useState(()=>assignmentFromToken(token))
   const [items,setItems]=useState<ReturnType<typeof assignmentQuestions>|null>(null)
   const [round,setRound]=useState(0)
@@ -50,15 +50,14 @@ export function AssignedChallenge({token,profile}:{token:string;profile:Profile}
     <div className="panel standard-panel assigned-intro">
       <div className="panel-title"><span className="feature-icon green"><GraduationCap size={24}/></span><div>
         <h2>{t('Vais responder como','Du antwortest als')} {profile.name}</h2>
-        <p>{t('Se precisares, muda de perfil no seletor no topo da página.','Bei Bedarf kannst du oben auf der Seite das Profil wechseln.')}</p>
       </div></div>
       <p><ClipboardList size={17}/> {t(`${questions.length} perguntas`,`${questions.length} Aufgaben`)}{assignment.due&&` · ${t('Prazo','Abgabe')}: ${dueLabel(assignment.due,locale)}`}</p>
       {latest&&<p><strong>{t(`Último resultado: ${latest.correct}/${latest.total}`,`Letztes Ergebnis: ${latest.correct}/${latest.total}`)}</strong></p>}
       <div className="actions">
         <button className="button primary" onClick={start}>{latest?t('Repetir desafio','Aufgabe wiederholen'):t('Começar desafio','Aufgabe starten')} <ArrowRight size={17}/></button>
-        {latest&&!profile.teacher&&<ShareProgressButton profile={profile}/>}
+        {latest&&!profile.teacher&&<ShareProgressButton/>}
       </div>
-      {latest&&!profile.teacher&&<p>{t('Se estiveres noutro dispositivo, envia o ficheiro à professora para ela ver o resultado.','Wenn du ein anderes Gerät nutzt, schick deiner Lehrkraft die Datei mit dem Ergebnis.')}</p>}
+      {latest&&!profile.teacher&&<p>{t('Envia o ficheiro à professora para ela ver o resultado.','Schick deiner Lehrkraft die Datei mit deinem Ergebnis.')}</p>}
     </div>
   </>
 }

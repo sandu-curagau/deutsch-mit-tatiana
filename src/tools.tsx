@@ -341,8 +341,8 @@ function Alphabet(){
 
 function Profile(){
   const t=useT()
-  const {prefs,profileName}=useApp()
-  const [fields,setFields]=useState({name:prefs.name||profileName,country:'',city:'',language:'',surname:'',age:'',work:'',address:'',phone:'',email:''})
+  const {profile}=useApp()
+  const [fields,setFields]=useState({name:profile.name,country:'',city:'',language:'',surname:'',age:'',work:'',address:'',phone:'',email:''})
   const data=[
     ['name','Nome próprio'],['surname','Apelido'],['age','Idade'],['country','País de origem (em alemão)'],['city','Localidade'],
     ['language','Língua (em alemão)'],['work','Profissão (em alemão)'],['address','Morada'],['phone','Telefone'],['email','Correio eletrónico'],

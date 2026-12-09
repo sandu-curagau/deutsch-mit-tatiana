@@ -1,4 +1,5 @@
-import { initialProfiles } from './profiles'
+import { Check } from 'lucide-react'
+import { useT } from './i18n'
 
 export const avatars=[
   {id:'owl',pt:'Mocho de óculos',de:'Eule mit Brille'},
@@ -35,9 +36,8 @@ export const avatars=[
   {id:'chinchilla',pt:'Chinchila de auscultadores',de:'Chinchilla mit Kopfhörern'},
 ] as const
 
-export function avatarFor(profileId:string,chosen?:string) {
-  return avatars.find(item=>item.id===chosen) ??
-    avatars[Math.max(0,initialProfiles.findIndex(person=>person.id===profileId)) % avatars.length]
+export function avatarFor(chosen?:string) {
+  return avatars.find(item=>item.id===chosen)??avatars[0]
 }
 
 export function Avatar({id,className=''}:{id:string;className?:string}) {
@@ -46,4 +46,15 @@ export function Avatar({id,className=''}:{id:string;className?:string}) {
   const y=Math.floor(index%16/4)/3*100
   const sheet=index>=16?' club-avatar-animals':''
   return <span aria-hidden="true" className={`club-avatar${sheet} ${className}`} style={{backgroundPosition:`${x}% ${y}%`}}/>
+}
+
+export function AvatarPicker({selected,onSelect,heading}:{selected:string;onSelect:(id:string)=>void;heading:string}) {
+  const t=useT()
+  return <div className="avatar-options" role="group" aria-labelledby={heading}>
+    {avatars.map(item=><button type="button" className="avatar-option" key={item.id} aria-label={t(item.pt,item.de)}
+      title={t(item.pt,item.de)} aria-pressed={selected===item.id} onClick={()=>onSelect(item.id)}>
+      <Avatar id={item.id}/>
+      {selected===item.id&&<span className="avatar-check"><Check size={12}/></span>}
+    </button>)}
+  </div>
 }

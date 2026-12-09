@@ -1,15 +1,13 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, BookOpen, ClipboardList, Copy, GraduationCap, ListPlus, Search, Trash2, Upload, UsersRound } from 'lucide-react'
 import { Avatar, avatarFor } from './avatars'
 import { dueLabel } from './assigned-challenge'
 import { Bar, Tag, href, useApp } from './components'
-import { assignmentRoute, assignmentToken, classReport, classroomBank, customLimits, importClassReports, maxCustomQuestions,
+import { assignmentRoute, assignmentToken, classroomBank, customLimits, importClassReports, maxCustomQuestions,
   parseClassReport, readAssignments, readClassReports, rememberAssignment, validCustomQuestion,
   type Assignment, type ClassReport, type CustomQuestion, type SavedAssignment } from './classroom'
 import { a2Units } from './data/a2'
 import { localeTag, useLocale, useT } from './i18n'
-import { loadPreferences, loadProgress } from './storage'
-import type { Profile } from './profiles'
 
 const blankQuestion:CustomQuestion={prompt:'',correct:'',wrong1:'',wrong2:'',why:''}
 const fieldLabels:Record<keyof CustomQuestion,readonly [string,string]> = {
@@ -20,10 +18,9 @@ const fieldLabels:Record<keyof CustomQuestion,readonly [string,string]> = {
   why:['Explicação da resposta','Erklärung zur Antwort'],
 }
 
-export function TeacherPage({profile,roster}:{profile:Profile;roster:Profile[]}) {
+export function TeacherPage() {
   const t=useT(),locale=useLocale()
-  const {prefs}=useApp()
-  const [local,setLocal]=useState<ClassReport[]>([])
+  const {profile}=useApp()
   const [received,setReceived]=useState(readClassReports)
   const [assignments,setAssignments]=useState(()=>readAssignments().filter(item=>item.owned))
   const [tracked,setTracked]=useState(()=>assignments[0]?.value.id??'')
@@ -32,25 +29,10 @@ export function TeacherPage({profile,roster}:{profile:Profile;roster:Profile[]})
   const [importStatus,setImportStatus]=useState('')
   const filePicker=useRef<HTMLInputElement>(null)
 
-  useEffect(()=>{
-    let active=true
-    async function refresh() {
-      const reports=await Promise.all(roster.filter(person=>!person.teacher).map(async person=>classReport(person,await loadProgress(person.id))))
-      if(active)setLocal(reports.filter(report=>report.minutes||report.lessons||report.goal||Object.keys(report.scores).length||Object.keys(report.assignments).length))
-    }
-    void refresh()
-    window.addEventListener('focus',refresh)
-    return ()=>{active=false;window.removeEventListener('focus',refresh)}
-  },[roster])
-
-  const localById=new Map(local.map(report=>[report.studentId,report]))
-  const importedById=new Map(received.map(report=>[report.studentId,report]))
-  const students=[...roster.filter(person=>!person.teacher),
-    ...received.filter(report=>!roster.some(person=>person.id===report.studentId)).map(report=>({id:report.studentId,name:report.studentName}))]
-  const match=(name:string)=>name.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase()
-  const shown=students.filter(person=>match(person.name).includes(match(query.trim())))
-  const withData=students.filter(person=>localById.has(person.id)||importedById.has(person.id)).length
-  const completed=tracked?students.filter(person=>localById.get(person.id)?.assignments[tracked]||importedById.get(person.id)?.assignments[tracked]).length:0
+  const match=(value:string)=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase()
+  const search=match(query.trim())
+  const shown=received.filter(report=>match(report.studentName).includes(search)||report.studentId.includes(search))
+  const completed=tracked?received.filter(report=>report.assignments[tracked]).length:0
 
   async function importFiles(files:File[]) {
     const outcome=await Promise.all(files.map(async file=>{
@@ -72,9 +54,9 @@ export function TeacherPage({profile,roster}:{profile:Profile;roster:Profile[]})
       <div>
         <h1>{t('Área da professora','Bereich für die Lehrkraft')}</h1>
         <p>{t('Acompanha o trabalho da turma e prepara o próximo desafio de alemão.','Verfolge den Lernfortschritt deiner Gruppe und bereite die nächste Deutschaufgabe vor.')}</p>
-        <span><GraduationCap size={17}/> {prefs.name||profile.name}</span>
+        <span><GraduationCap size={17}/> {profile.name}</span>
       </div>
-      <Avatar id={avatarFor(profile.id,prefs.avatar).id}/>
+      <Avatar id={avatarFor(profile.avatar).id}/>
     </header>
     <div className="classroom-nav" role="group" aria-label={t('Área da professora','Bereich für die Lehrkraft')}>
       <button className={'button '+(tab==='progress'?'primary':'outline')} aria-pressed={tab==='progress'} onClick={()=>setTab('progress')}><UsersRound size={17}/> {t('Progresso da turma','Lernfortschritt der Gruppe')}</button>
@@ -87,20 +69,20 @@ export function TeacherPage({profile,roster}:{profile:Profile;roster:Profile[]})
       }}/>
       <section className="panel standard-panel">
         <div className="panel-title"><span className="feature-icon amber"><ClipboardList size={22}/></span><h2>{t('Desafios criados','Erstellte Aufgaben')}</h2></div>
-        <p>{t('Partilha o link com a turma. Neste navegador, o desafio também aparece na lista dos alunos.','Teile den Link mit deiner Gruppe. In diesem Browser erscheint die Aufgabe auch in der Aufgabenliste der Lernenden.')}</p>
+        <p>{t('Partilha o link com a turma. Depois de responderem, os alunos podem enviar-te os seus resumos.','Teile den Link mit deiner Gruppe. Nach dem Bearbeiten können dir die Lernenden ihre Berichte schicken.')}</p>
         {assignments.length?assignments.map(entry=><AssignmentShare key={entry.value.id} entry={entry} onTrack={()=>{setTracked(entry.value.id);setTab('progress')}}/>):
           <p>{t('O primeiro desafio aparece aqui depois de o criares.','Deine erste Aufgabe erscheint hier, sobald du sie erstellt hast.')}</p>}
       </section>
     </div>:<>
       <div className="classroom-stats">
-        <div className="panel"><UsersRound size={21}/><span><b>{students.length}</b><small>{t('alunos','Lernende')}</small></span></div>
-        <div className="panel"><BookOpen size={21}/><span><b>{withData}/{students.length}</b><small>{t('com progresso disponível','mit verfügbaren Lerndaten')}</small></span></div>
-        <div className="panel"><ClipboardList size={21}/><span><b>{tracked?`${completed}/${students.length}`:assignments.length}</b><small>{tracked?t('resultados do desafio selecionado','Ergebnisse zur ausgewählten Aufgabe'):t('desafios criados','erstellte Aufgaben')}</small></span></div>
+        <div className="panel"><UsersRound size={21}/><span><b>{received.length}</b><small>{t('alunos com resumo','Lernende mit Bericht')}</small></span></div>
+        <div className="panel"><BookOpen size={21}/><span><b>{received.reduce((total,report)=>total+report.lessons,0)}</b><small>{t('aulas concluídas nos resumos','abgeschlossene Lektionen laut Berichten')}</small></span></div>
+        <div className="panel"><ClipboardList size={21}/><span><b>{tracked?completed:assignments.length}</b><small>{tracked?t('resultados do desafio selecionado','Ergebnisse zur ausgewählten Aufgabe'):t('desafios criados','erstellte Aufgaben')}</small></span></div>
       </div>
       <section className="panel standard-panel">
         <div className="heading-line">
           <div><h2>{t('Progresso por aluno','Fortschritt pro Person')}</h2>
-            <p>{t('Vês aqui o progresso deste navegador e os resumos que os alunos te enviarem de outros dispositivos.','Hier siehst du die Lerndaten in diesem Browser und die Berichte, die dir Lernende von anderen Geräten schicken.')}</p>
+            <p>{t('Importa um ou vários ficheiros JSON que os alunos te enviarem. Cada aluno aparece pelo nome e pelo ID do seu perfil.','Importiere eine oder mehrere JSON-Dateien, die dir Lernende schicken. Jede Person erscheint mit ihrem Namen und ihrer Profil-ID.')}</p>
           </div>
           <button type="button" className="button outline" onClick={()=>filePicker.current?.click()}><Upload size={17}/> {t('Importar resumos','Berichte importieren')}</button>
           <input ref={filePicker} type="file" accept=".json,application/json" multiple hidden onChange={event=>{
@@ -111,42 +93,38 @@ export function TeacherPage({profile,roster}:{profile:Profile;roster:Profile[]})
         </div>
         {importStatus&&<p role="status">{importStatus}</p>}
         <div className="field-grid">
-          <label className="field">{t('Procurar aluno','Lernende suchen')}<div className="profile-search"><Search size={16}/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder={t('Nome','Name')}/></div></label>
+          <label className="field">{t('Procurar aluno','Lernende suchen')}<div className="profile-search"><Search size={16}/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder={t('Nome ou ID','Name oder ID')}/></div></label>
           {assignments.length>0&&<label className="field">{t('Acompanhar desafio','Aufgabe verfolgen')}<select aria-label={t('Acompanhar desafio','Aufgabe verfolgen')} value={tracked} onChange={event=>setTracked(event.target.value)}>
             <option value="">{t('Visão geral','Übersicht')}</option>
             {assignments.map(({value})=><option key={value.id} value={value.id}>{value.title}</option>)}
           </select></label>}
         </div>
-        <div className="classroom-students">{shown.map(person=>{
-          const here=localById.get(person.id)
-          const imported=importedById.get(person.id)
-          const scores=tracked?[here?.assignments[tracked],imported?.assignments[tracked]].filter(score=>score!==undefined):[]
-          const best=scores.sort((a,b)=>b.correct/b.total-a.correct/a.total)[0]
-          const avatar=avatarFor(person.id,loadPreferences(person.id,person.name).avatar)
-          return <details className="classroom-student" key={person.id}>
-            <summary><Avatar id={avatar.id}/><strong>{person.name}</strong>
-              {tracked?(best?<Tag tone="green">{best.correct}/{best.total}</Tag>:<small>{t('Sem entrega','Keine Abgabe')}</small>):
-                <small>{here||imported?t('Ver progresso','Fortschritt ansehen'):t('Sem dados','Keine Lerndaten')}</small>}
+        <div className="classroom-students">{shown.map(report=>{
+          const score=tracked?report.assignments[tracked]:undefined
+          return <details className="classroom-student" key={report.studentId}>
+            <summary><Avatar id={avatarFor(report.studentAvatar).id}/><strong>{report.studentName}</strong>
+              {tracked?(score?<Tag tone="green">{score.correct}/{score.total}</Tag>:<small>{t('Sem resultado no resumo','Kein Ergebnis im Bericht')}</small>):
+                <small>{t('Ver progresso','Fortschritt ansehen')}</small>}
             </summary>
-            <div className="classroom-report-grid">
-              {here&&<StudentReport report={here} title={t('Neste navegador','In diesem Browser')}/>}
-              {imported&&<StudentReport report={imported} title={t('Resumo de outro dispositivo','Bericht von einem anderen Gerät')}
-                detail={new Date(imported.exportedAt).toLocaleString(localeTag(locale),{dateStyle:'short',timeStyle:'short'})}/>}
-              {!here&&!imported&&<p>{t('O progresso aparece quando o aluno praticar neste navegador ou enviar um resumo.','Der Fortschritt erscheint, wenn die Person in diesem Browser übt oder einen Bericht schickt.')}</p>}
+            <div className="classroom-report-wrap">
+              <StudentReport report={report} detail={new Date(report.exportedAt).toLocaleString(localeTag(locale),{dateStyle:'short',timeStyle:'short'})}/>
             </div>
           </details>
         })}</div>
-        {!shown.length&&<p>{t('Nenhum aluno corresponde à pesquisa.','Keine Person passt zur Suche.')}</p>}
+        {!shown.length&&<p>{received.length?t('Nenhum aluno corresponde à pesquisa.','Keine Person passt zur Suche.'):
+          t('Os alunos aparecem aqui quando importares os primeiros resumos.','Die Lernenden erscheinen hier, sobald du die ersten Berichte importierst.')}</p>}
       </section>
     </>}
   </div>
 }
 
-function StudentReport({report,title,detail}:{report:ClassReport;title:string;detail?:string}) {
+function StudentReport({report,detail}:{report:ClassReport;detail:string}) {
   const t=useT()
   const kinds={days:t('dias nesta semana','Lerntage in dieser Woche'),answers:t('respostas certas nesta semana','richtige Antworten in dieser Woche'),lessons:t('aulas no total','Lektionen insgesamt')}
   return <div className="classroom-report">
-    <h3>{title}</h3>{detail&&<small>{detail}</small>}
+    <h3>{t('Resumo recebido','Empfangener Bericht')}</h3>
+    <small>{t('Gerado em','Erstellt am')} {detail}</small>
+    <small className="report-id">{t('ID do perfil','Profil-ID')} · {report.studentId}</small>
     <p>{t(`${report.lessons} aulas concluídas · ${report.minutes} min de treino`,`${report.lessons} Lektionen abgeschlossen · ${report.minutes} Min. geübt`)}</p>
     <div>A1 · {report.a1}/12 <Bar value={report.a1/12*100} label="A1"/></div>
     <div>A2 · {report.a2}/{a2Units.length} <Bar value={report.a2/a2Units.length*100} label="A2"/></div>

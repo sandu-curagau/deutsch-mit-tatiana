@@ -4,8 +4,11 @@ export type Skill = 'vocabulário' | 'gramática' | 'compreensão oral' | 'escri
 export const skills: Skill[] = ['vocabulário','gramática','compreensão oral','escrita','pronúncia']
 export type Reasoning = {pt:string; de?:string}
 export type Practice = {id:string; skill:Skill; correct:number; wrong:number; streak:number; next:number; label:string; correction?:string; reasoning?:Reasoning}
-export type Result = {id:string; title:string; activity?:string; date:number; correct:number; total:number; corrections:{prompt:string; answer:string; expected:string; explanation:string; explanationDE?:string; localizeChoices?:boolean}[]}
 export type Locale = 'pt'|'de'
+type Correction = {prompt:string; answer:string; expected:string; explanation:string; explanationDE?:string; localizeChoices?:boolean}
+export type QuizAnswer = Correction & {correct:boolean; promptLocale?:Locale; stem?:string; audio?:string}
+export type Result = {id:string; title:string; activity?:string; date:number; correct:number; total:number; corrections:Correction[]; answers?:QuizAnswer[]}
+export const isAssignedActivity=(activity?:string)=>activity?.startsWith('auftrag-')===true
 export const goalLimits={days:7,answers:200,lessons:30}
 export type Goal = {kind:keyof typeof goalLimits; target:number; title:string}
 export type Progress = {
@@ -79,6 +82,28 @@ async function transaction<T>(mode:IDBTransactionMode, action:(store:IDBObjectSt
     })
   } finally { handle.close() }
 }
+export const readLocalData=(key:string):Promise<unknown>=>transaction('readonly',store=>store.get(key))
+export async function writeLocalData(key:string,value:unknown) {
+  await transaction('readwrite',store=>store.put(value,key))
+}
+export async function changeLocalData<T>(key:string,edit:(stored:unknown)=>T):Promise<T> {
+  const handle=await db()
+  try {
+    return await new Promise((resolve,reject)=>{
+      const tx=handle.transaction('local','readwrite')
+      const store=tx.objectStore('local')
+      const request=store.get(key)
+      let next:T
+      request.onsuccess=()=>{
+        try {next=edit(request.result);store.put(next,key)}
+        catch(error){tx.abort();reject(error)}
+      }
+      tx.oncomplete=()=>resolve(next)
+      tx.onabort=()=>reject(tx.error)
+      tx.onerror=()=>reject(tx.error)
+    })
+  } finally { handle.close() }
+}
 const profileKey=(key:string,profile:string)=>profile==='tatiana'?key:key+':'+profile
 
 export function stageProgress(value:Progress,profile='tatiana') {
@@ -126,6 +151,19 @@ export function savePreferences(value:Preferences,profile='tatiana'){
 const strings=(value:unknown):value is string[]=>Array.isArray(value)&&value.every(item=>typeof item==='string')
 const unsigned=(value:unknown):value is number=>Number.isSafeInteger(value)&&Number(value)>=0
 const record=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value)
+function isCorrection(value:unknown):value is Correction&Record<string,unknown> {
+  return record(value)&&['prompt','answer','expected','explanation'].every(key=>typeof value[key]==='string')&&
+    (value.explanationDE===undefined||typeof value.explanationDE==='string')&&
+    (value.localizeChoices===undefined||typeof value.localizeChoices==='boolean')
+}
+export function isQuizAnswer(value:unknown):value is QuizAnswer {
+  return record(value)&&isCorrection(value)&&typeof value.correct==='boolean'&&
+    (value.promptLocale===undefined||value.promptLocale==='pt'||value.promptLocale==='de')&&
+    (value.stem===undefined||typeof value.stem==='string')&&(value.audio===undefined||typeof value.audio==='string')
+}
+export function validQuizAnswers(value:unknown,correct:number,total:number):value is QuizAnswer[] {
+  return Array.isArray(value)&&value.length===total&&value.every(isQuizAnswer)&&value.filter(item=>item.correct).length===correct
+}
 export function parseProgress(value:unknown):Progress {
   if(!record(value)||value.schema!==1||!record(value.practice)||!record(value.favorites)||
      !strings(value.lessons)||!strings(value.days)||!strings(value.watched)||!strings(value.conversations)||
@@ -140,8 +178,8 @@ export function parseProgress(value:unknown):Progress {
   }
   if(!value.history.every(item=>record(item)&&typeof item.id==='string'&&typeof item.title==='string'&&
       (item.activity===undefined||typeof item.activity==='string')&&unsigned(item.date)&&unsigned(item.correct)&&unsigned(item.total)&&item.correct<=item.total&&
-      Array.isArray(item.corrections)&&item.corrections.every(line=>record(line)&&['prompt','answer','expected','explanation'].every(k=>typeof line[k]==='string')&&
-        (line.explanationDE===undefined||typeof line.explanationDE==='string')&&(line.localizeChoices===undefined||typeof line.localizeChoices==='boolean')))) {
+      Array.isArray(item.corrections)&&item.corrections.every(isCorrection)&&
+      (item.answers===undefined||validQuizAnswers(item.answers,item.correct,item.total)))) {
     throw Error('A cópia tem resultados de testes inválidos.')
   }
   if(value.goal!==undefined&&(!record(value.goal)||typeof value.goal.kind!=='string'||!Object.hasOwn(goalLimits,value.goal.kind)||

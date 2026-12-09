@@ -29,7 +29,8 @@ export function ProfilePage(){
   return <>
     <PageHeader title={t('O meu perfil','Mein Profil')}
       description={profile.teacher?t('A professora recebe os resumos que os alunos lhe enviam.','Die Lehrkraft erhält die Berichte, die ihr die Lernenden schicken.'):
-        t('Descarrega e envia o ficheiro à professora para ela ver o teu progresso.','Lade den Kurzbericht herunter und schick ihn deiner Lehrkraft, damit sie deinen Fortschritt sehen kann.')}
+        t('O ficheiro inclui o teu progresso, os resultados A1 e A2 e as tuas respostas aos desafios da professora. Ela só o vê se lho enviares.',
+          'Die Datei enthält deinen Lernfortschritt, deine Ergebnisse auf A1 und A2 und deine Antworten auf die Aufgaben der Lehrkraft. Deine Lehrkraft sieht den Bericht erst, wenn du ihr die Datei schickst.')}
       action={profile.teacher?<a href={href('sala-professora')} className="button primary">{t('Abrir área da professora','Bereich für die Lehrkraft öffnen')} <ArrowRight size={17}/></a>:
         <ShareProgressButton primary/>}/>
     <div className="profile-layout">

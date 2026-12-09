@@ -6,8 +6,8 @@ import { maxProfileNameLength, type LegacyProfile, type ProfileDraft } from './p
 import type { Locale } from './storage'
 
 export const localDataMessage=[
-  'A aplicação funciona sem servidor nem base de dados online. O progresso fica neste navegador. Se mudares de navegador ou de dispositivo, ou apagares os dados do site, precisas de uma cópia para recuperar o progresso.',
-  'Die App kommt ohne Server und Online-Datenbank aus. Dein Lernfortschritt bleibt in diesem Browser. Wenn du den Browser oder das Gerät wechselst oder die Websitedaten löschst, brauchst du zur Wiederherstellung eine Sicherung.',
+  'A aplicação funciona sem servidor nem base de dados online. O teu progresso fica neste navegador e está associado ao endereço do site. A versão local e a publicada guardam perfis separados. Se mudares de navegador ou dispositivo, ou apagares os dados do site, precisas de uma cópia de segurança para recuperares o progresso.',
+  'Die App kommt ohne Server und Online-Datenbank aus. Dein Lernfortschritt bleibt in diesem Browser und ist an die Website-Adresse gebunden. Die lokale und die veröffentlichte Version speichern getrennte Profile. Wenn du den Browser oder das Gerät wechselst oder die Websitedaten löschst, brauchst du eine Sicherung, um deinen Lernfortschritt wiederherzustellen.',
 ] as const
 
 export const shareDataMessage=[

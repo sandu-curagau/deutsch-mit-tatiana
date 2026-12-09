@@ -1,4 +1,4 @@
-import { legacyIdentity, loadPreferences, loadProgress, type Preferences, type Progress } from './storage'
+import { legacyIdentity, loadPreferences, loadProgress, readLocalData, writeLocalData, type Preferences, type Progress } from './storage'
 
 export type Profile = {id:string; name:string; avatar:string; teacher:boolean}
 export type ProfileDraft = Omit<Profile,'id'>
@@ -9,20 +9,42 @@ export const profileIdPattern=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/
 const legacyIdPattern=/^[a-z0-9]+(?:-[a-z0-9]+)*$/
 export const maxProfileNameLength=60
 
-export function loadLocalProfile():Profile|null {
-  try {
-    const saved:Partial<Profile>|null=JSON.parse(localStorage.getItem(localProfileKey)??'null')
-    if(saved&&typeof saved.id==='string'&&profileIdPattern.test(saved.id)&&
+function parseProfile(value:unknown):Profile|null {
+  if(value&&typeof value==='object'){
+    const saved=value as Partial<Profile>
+    if(typeof saved.id==='string'&&profileIdPattern.test(saved.id)&&
       typeof saved.name==='string'&&saved.name.trim()&&saved.name.length<=maxProfileNameLength&&
       typeof saved.avatar==='string'&&typeof saved.teacher==='boolean') {
       return {id:saved.id,name:saved.name.trim(),avatar:saved.avatar,teacher:saved.teacher}
     }
-  } catch {}
+  }
   return null
+}
+
+export function loadLocalProfile():Profile|null {
+  try {return parseProfile(JSON.parse(localStorage.getItem(localProfileKey)??'null'))}
+  catch {return null}
 }
 
 export function saveLocalProfile(profile:Profile) {
   localStorage.setItem(localProfileKey,JSON.stringify(profile))
+}
+
+export async function saveProfileCopy(profile:Profile) {
+  try {await writeLocalData(localProfileKey,profile)} catch {}
+}
+
+export async function recoverLocalProfile():Promise<Profile|null> {
+  try {
+    const copy=parseProfile(await readLocalData(localProfileKey))
+    const current=loadLocalProfile()
+    if(current)return current
+    if(copy){
+      try {saveLocalProfile(copy)} catch {}
+      return copy
+    }
+  } catch {}
+  return null
 }
 
 export async function loadLegacyProfile():Promise<LegacyProfile|null> {

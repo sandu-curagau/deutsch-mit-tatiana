@@ -5,7 +5,6 @@ import { checkAnswer } from '../src/questions'
 import { profileIdPattern, type Profile } from '../src/profiles'
 import { dateKey, freshProgress, goalValue, parseProgress, updatePractice } from '../src/storage'
 import { assignmentActivity, assignmentFromToken, assignmentQuestions, assignmentToken, classReport, newestReportsFirst, parseClassReport, type Assignment, type ClassReport } from '../src/classroom'
-import { matchRosterReports, rosterStatus, updateRosterNames, type TeacherRoster } from '../src/teacher-roster'
 
 test('desafios da professora viajam no link e preservam caracteres alemães e portugueses',()=>{
   const id='6f8b263d-4362-46ee-bdf8-cbaf502d7cf1'
@@ -25,21 +24,11 @@ test('desafios da professora viajam no link e preservam caracteres alemães e po
   assert.equal(assignmentFromToken(token+'%'),null)
 })
 
-test('a lista da turma segue o ID, distingue homónimos e compara a data dos resumos',()=>{
+test('os resumos aparecem por data, mesmo quando os alunos têm o mesmo nome',()=>{
   const report:ClassReport={v:1,studentId:'tatiana',studentName:'Tatiana',exportedAt:+new Date(2026,11,9,12),
     a1:0,a2:0,lessons:0,minutes:0,daysThisWeek:0,scores:{},assignments:{}}
-  const base:TeacherRoster={students:[{id:crypto.randomUUID(),name:'Tatiana'},{id:crypto.randomUUID(),name:'Ana B.'}],since:''}
-  const other={...report,studentId:'ana1',studentName:'Ana B.',exportedAt:+new Date(2026,11,10,12)}
-  const duplicate={...other,studentId:'ana2'}
-  const linked=matchRosterReports(base,[report,other,duplicate])
-  assert.equal(linked.students[0].reportId,'tatiana')
-  assert.equal(linked.students[1].reportId,undefined)
-  assert.deepEqual(rosterStatus(linked,[report,other,duplicate]).map(item=>item.status),['received','review'])
-  const renamed={...report,studentName:'Tati'}
-  assert.equal(rosterStatus({...linked,since:'2026-12-10'},[renamed])[0].status,'outdated')
-  assert.equal(rosterStatus(linked,[renamed])[0].status,'received')
-  assert.equal(updateRosterNames(linked,['Tatiana ','Ana B.']).students[0].reportId,'tatiana')
-  assert.deepEqual(newestReportsFirst([renamed,other]).map(item=>item.studentId),['ana1','tatiana'])
+  const other={...report,studentId:'tatiana-2',exportedAt:+new Date(2026,11,10,12)}
+  assert.deepEqual(newestReportsFirst([report,other]).map(item=>item.studentId),['tatiana-2','tatiana'])
 })
 
 test('resumos transportam contagens e entregas e validam a identidade do perfil',()=>{
@@ -54,10 +43,36 @@ test('resumos transportam contagens e entregas e validam a identidade do perfil'
   assert.match(report.studentId,profileIdPattern)
   assert.equal(report.studentName,'Ana Borges')
   assert.equal(report.studentAvatar,'capybara-orange')
-  const {studentAvatar,...oldReport}=report
+  const {studentAvatar,activityHistory,completedUnits,...oldReport}=report
   assert.deepEqual(parseClassReport({...oldReport,studentId:'ana-borges'}),{...oldReport,studentId:'ana-borges'})
   assert.equal(parseClassReport({...report,studentId:'__proto__'}),null)
   assert.equal(parseClassReport({...report,assignments:{[id]:{correct:4,total:3}}}),null)
+})
+
+test('a ficha inclui todas as tentativas dos desafios, correções antigas e resultados A1/A2',()=>{
+  const profile:Profile={id:crypto.randomUUID(),name:'Tatiana',avatar:'capybara-orange',teacher:false}
+  const activity=assignmentActivity('6f8b263d-4362-46ee-bdf8-cbaf502d7cf1')
+  const wrong={prompt:'Onde fica a estação?',answer:'Um zwölf Uhr.',expected:'Gleich um die Ecke.',explanation:'«Wo?» pergunta pelo lugar.'}
+  const base={title:'Na estação',date:Date.now(),activity,total:1,correct:0,corrections:[wrong]}
+  const progress=freshProgress()
+  progress.lessons=['a2-termin']
+  progress.history=[
+    {...base,id:'retry',answers:[{...wrong,correct:false,promptLocale:'pt'}]},
+    {...base,id:'right',correct:1,corrections:[],answers:[{...wrong,answer:wrong.expected,correct:true,promptLocale:'pt'}]},
+    {...base,id:'older'},
+    {...base,id:'listening',activity:'hotel'},
+    {...base,id:'a2',activity:'a2-review'},
+    {...base,id:'private',activity:undefined},
+  ]
+  const report=classReport(profile,parseProgress(progress))
+  assert.deepEqual(Object.values(report.assignments),[{correct:1,total:1}])
+  assert.deepEqual(report.activityHistory?.map(item=>item.id),['retry','right','older','listening','a2'])
+  assert.deepEqual(report.activityHistory?.[2].legacyErrors,[{...wrong,correct:false}])
+  assert.equal(report.activityHistory?.[3].answers,undefined)
+  assert.deepEqual(report.completedUnits,['a2-termin'])
+  assert.deepEqual(parseClassReport(JSON.parse(JSON.stringify(report))),report)
+  const [first,...rest]=report.activityHistory!
+  assert.equal(parseClassReport({...report,activityHistory:[{...first,correct:1},...rest]}),null)
 })
 
 test('metas semanais contam a partir de segunda-feira e excluem autoavaliações de pronúncia',()=>{

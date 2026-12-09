@@ -12,7 +12,7 @@ import { TestCenter } from './quiz'
 import { audioAssets, stopAudio } from './audio'
 import { loadExtension } from './curriculum'
 import { LanguageContext, localeTag, useT } from './i18n'
-import { loadLegacyProfile, loadLocalProfile, localProfileKey, saveLocalProfile, type LegacyProfile, type Profile, type ProfileDraft } from './profiles'
+import { loadLegacyProfile, loadLocalProfile, localProfileKey, recoverLocalProfile, saveLocalProfile, saveProfileCopy, type LegacyProfile, type Profile, type ProfileDraft } from './profiles'
 import { ProfileSetup } from './profile-setup'
 import { Avatar, avatarFor } from './avatars'
 
@@ -73,12 +73,23 @@ function App(){
   useEffect(()=>{
     if(profile||legacy!==undefined)return
     let active=true
-    void loadLegacyProfile().then(value=>{if(active)setLegacy(value)},()=>{if(active)setLegacy(null)})
+    void recoverLocalProfile().then(async recovered=>{
+      if(!active)return
+      if(recovered){setProfile(recovered);return}
+      const previous=await loadLegacyProfile()
+      if(active)setLegacy(previous)
+    }).catch(()=>{if(active)setLegacy(null)})
     return ()=>{active=false}
   },[profile,legacy])
   useEffect(()=>{
+    if(profile)void saveProfileCopy(profile)
+  },[profile])
+  useEffect(()=>{
     function sync(event:StorageEvent) {
-      if(event.key===localProfileKey||event.key===null)setProfile(loadLocalProfile())
+      if(event.key!==localProfileKey&&event.key!==null)return
+      const current=loadLocalProfile()
+      if(current)setProfile(current)
+      else void recoverLocalProfile().then(setProfile)
     }
     window.addEventListener('storage',sync)
     return ()=>window.removeEventListener('storage',sync)
@@ -86,7 +97,7 @@ function App(){
   if(profile) {
     const id=profile.id
     function editProfile(patch:Partial<ProfileDraft>) {
-      const current=loadLocalProfile()
+      const current=loadLocalProfile()??profile
       if(!current||current.id!==id)return false
       const next={...current,...patch}
       try {saveLocalProfile(next)}catch{return false}
@@ -104,6 +115,7 @@ function App(){
     const prefs=recover&&legacy?legacy.prefs:defaultPrefs
     savePreferences({...prefs,locale},pending.id)
     saveLocalProfile(pending)
+    await saveProfileCopy(pending)
     setProfile(pending)
   }
   return <ProfileSetup legacy={legacy} create={create}/>
@@ -203,7 +215,7 @@ function StudyApp({profile,editProfile,prefs,setPrefs}:ClassProps&{prefs:Prefere
         </header>
         <main className="main-content" id="main" ref={main} tabIndex={-1}>
           <Suspense fallback={<div className="loading"><AudioLines size={25}/> {t('A carregar a secção…','Abschnitt wird geladen …')}</div>}>
-            {ready?<Screen section={nowPage} parts={rest} key={path}/>:<div className="loading"><AudioLines size={25}/> {t('A carregar o teu espaço de estudo…','Dein Lernbereich wird geladen …')}</div>}
+            {ready?<Screen section={nowPage} parts={rest} key={nowPage==='sala-professora'?nowPage:path}/>:<div className="loading"><AudioLines size={25}/> {t('A carregar o teu espaço de estudo…','Dein Lernbereich wird geladen …')}</div>}
           </Suspense>
         </main>
       </div>
@@ -215,7 +227,7 @@ function Screen({section,parts}:{section:string;parts:string[]}){
   const t=useT()
   const {progress,profile}=useApp()
   const rest=decode(parts[0])
-  if(profile.teacher&&(section==='inicio'||section==='sala-professora'))return <TeacherPage/>
+  if(profile.teacher&&(section==='inicio'||section==='sala-professora'))return <TeacherPage studentId={rest==='aluno'?decode(parts[1]):undefined}/>
   if(section==='inicio'||section==='sala-professora')return <Dashboard/>
   if(section==='professora'||section==='curso'||section==='hotelaria')return <Course track={section==='professora'?'teacher':section==='curso'?'a1':'hotel'}/>
   if(section==='aula'){

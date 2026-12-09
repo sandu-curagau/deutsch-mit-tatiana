@@ -29,7 +29,7 @@ export function A2Course({unitId,practice}:{unitId:string;practice:boolean}) {
   if(unit) {
     const title=t(...unit.title)
     if(practice)return <Quiz key={round.id} title={title} items={round.items} lesson={unit.id}
-      back={'a2/'+unit.id} activity="a2-practice" onRestart={restart}/>
+      back={'a2/'+unit.id} activity="a2-practice" historyActivity={unit.id} onRestart={restart}/>
     return <>
       <PageHeader back="a2" label="A2" title={title} description={t(...unit.topic)}
         action={<a className="button primary" href={href('a2/'+unit.id+'/pratica')}>{t('Praticar e corrigir','Üben und Antworten prüfen')} <ArrowRight size={17}/></a>}/>

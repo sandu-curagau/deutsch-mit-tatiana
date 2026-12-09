@@ -5,11 +5,11 @@ import { buildQuestions, checkAnswer, modes, type Mode, type Question } from './
 import { byId } from './curriculum'
 import { lessons, revisions, trackNames, type Lesson } from './data/courses'
 import { MINUTE } from './language'
-import type { Result } from './storage'
+import { isAssignedActivity, type QuizAnswer, type Result } from './storage'
 import { localeTag, useLocale, useT } from './i18n'
 
-type QuizOptions={items:Question[];title:string;back:string;minutes?:number;lesson?:string;test?:boolean;activity?:string;onRestart?:()=>void;onBack?:()=>void}
-export function Quiz({items,title,back,minutes,lesson,test,activity,onRestart,onBack}:QuizOptions){
+type QuizOptions={items:Question[];title:string;back:string;minutes?:number;lesson?:string;test?:boolean;activity?:string;historyActivity?:string;onRestart?:()=>void;onBack?:()=>void}
+export function Quiz({items,title,back,minutes,lesson,test,activity,historyActivity,onRestart,onBack}:QuizOptions){
   const {update,log}=useApp()
   const t=useT(),locale=useLocale()
   const [index,setIndex]=useState(0)
@@ -18,6 +18,7 @@ export function Quiz({items,title,back,minutes,lesson,test,activity,onRestart,on
   const [checked,setChecked]=useState<{correct:boolean;note:string}|null>(null)
   const [correct,setCorrect]=useState(0)
   const [corrections,setCorrections]=useState<Result['corrections']>([])
+  const [answers,setAnswers]=useState<QuizAnswer[]>([])
   const [finished,setFinished]=useState<Result|null>(null)
   const start=useRef(Date.now())
   const saved=useRef(false)
@@ -26,6 +27,7 @@ export function Quiz({items,title,back,minutes,lesson,test,activity,onRestart,on
   const [remaining,setRemaining]=useState(minutes?minutes*60:0)
   const q=items[index]
   const a2=activity==='a2-practice'||activity==='a2-review'
+  const assigned=isAssignedActivity(activity)
   const choiceText=(text:string)=>q?.id.startsWith('ler-')?t(text):text
   const response=q?.order?arranged.map(i=>q.order![i]).join(' '):input.trim()
   useEffect(()=>{
@@ -39,13 +41,19 @@ export function Quiz({items,title,back,minutes,lesson,test,activity,onRestart,on
     if(saved.current)return
     saved.current=true
     const total=index+(checked?1:0)
-    const result={id:crypto.randomUUID(),title,...(activity?{activity}:{}),date:Date.now(),correct,total,corrections}
+    const recordedActivity=historyActivity??activity
+    const result:Result={id:crypto.randomUUID(),title,...(recordedActivity?{activity:recordedActivity}:{}),date:Date.now(),correct,total,corrections,...(assigned?{answers}:{})}
     setFinished(result)
     if(!total)return
-    update(p=>({...p,minutes:p.minutes+Math.max(1,Math.round((Date.now()-start.current)/MINUTE)),
-      history:test?[result,...p.history].slice(0,100):p.history,
-      lessons:lesson&&total===items.length&&correct/total>=0.65?[...new Set([...p.lessons,lesson])]:p.lessons,
-    }))
+    update(p=>{
+      let history=p.history
+      if(test||historyActivity){
+        let remainingResults=100
+        history=[result,...history].filter(item=>isAssignedActivity(item.activity)||remainingResults-- > 0)
+      }
+      return {...p,history,minutes:p.minutes+Math.max(1,Math.round((Date.now()-start.current)/MINUTE)),
+        lessons:lesson&&total===items.length&&correct/total>=0.65?[...new Set([...p.lessons,lesson])]:p.lessons}
+    })
   }
   function check(value:string) {
     if(checked||!value.trim())return
@@ -53,6 +61,8 @@ export function Quiz({items,title,back,minutes,lesson,test,activity,onRestart,on
     const verdict=checkAnswer(q,value)
     setChecked(verdict)
     log(q.id,q.skill,verdict.correct,q.stem??q.reveal??q.prompt,q.answer,{pt:q.explanation,...(q.explanationDE?{de:q.explanationDE}:{})})
+    if(assigned)setAnswers(items=>[...items,{prompt:q.prompt,answer:value,expected:q.answer,correct:verdict.correct,
+      explanation:q.explanation,explanationDE:q.explanationDE,promptLocale:q.promptLocale??'de',stem:q.stem,audio:q.audio}])
     if(verdict.correct)setCorrect(n=>n+1)
     else setCorrections(lines=>[...lines,{prompt:q.stem??q.reveal??q.prompt,answer:value,expected:q.answer,explanation:q.explanation,...(q.explanationDE?{explanationDE:q.explanationDE}:{}),...(q.id.startsWith('ler-')?{localizeChoices:true}:{})}])
   }

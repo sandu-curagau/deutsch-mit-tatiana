@@ -57,7 +57,8 @@ export function AssignedChallenge({token}:{token:string}) {
         <button className="button primary" onClick={start}>{latest?t('Repetir desafio','Aufgabe wiederholen'):t('Começar desafio','Aufgabe starten')} <ArrowRight size={17}/></button>
         {latest&&!profile.teacher&&<ShareProgressButton/>}
       </div>
-      {latest&&!profile.teacher&&<p>{t('Envia o ficheiro à professora para ela ver o resultado.','Schick deiner Lehrkraft die Datei mit deinem Ergebnis.')}</p>}
+      {latest&&!profile.teacher&&<p>{t('O resumo inclui as tuas respostas aos desafios da professora. Para ela as ver, descarrega o ficheiro e envia-lho.',
+        'Dein Kurzbericht enthält deine Antworten auf die Aufgaben der Lehrkraft. Lade die Datei herunter und schick sie ihr, damit sie deine Antworten sehen kann.')}</p>}
     </div>
   </>
 }

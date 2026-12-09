@@ -2,14 +2,16 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, BookOpen, ClipboardList, Copy, GraduationCap, ListPlus, Search, Trash2, Upload, UsersRound } from 'lucide-react'
 import { Avatar, avatarFor } from './avatars'
 import { dueLabel } from './assigned-challenge'
-import { Bar, Tag, href, useApp } from './components'
+import { PageHeader, Tag, href, useApp } from './components'
 import { assignmentRoute, assignmentToken, classroomBank, customLimits, importClassReports, maxCustomQuestions, newestReportsFirst,
   parseClassReport, readAssignments, readClassReports, rememberAssignment, removeClassReport, validCustomQuestion,
   type Assignment, type ClassReport, type CustomQuestion, type SavedAssignment } from './classroom'
-import { a2Units } from './data/a2'
 import { localeTag, useLocale, useT } from './i18n'
-import { TeacherRosterPanel } from './teacher-roster-panel'
-import { loadTeacherRoster, matchRosterReports, matchStudentName, saveTeacherRoster, type TeacherRoster } from './teacher-roster'
+import { StudentReport } from './student-report'
+
+function matchStudentName(name:string) {
+  return name.trim().replace(/\s+/g,' ').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase()
+}
 
 const blankQuestion:CustomQuestion={prompt:'',promptLocale:'de',correct:'',wrong1:'',wrong2:'',why:''}
 const fieldLabels:Record<keyof typeof customLimits,readonly [string,string]> = {
@@ -20,18 +22,24 @@ const fieldLabels:Record<keyof typeof customLimits,readonly [string,string]> = {
   why:['Explicação da resposta','Erklärung zur Antwort'],
 }
 
-export function TeacherPage() {
+export function TeacherPage({studentId}:{studentId?:string}) {
   const t=useT(),locale=useLocale()
-  const {profile}=useApp()
-  const [received,setReceived]=useState(readClassReports)
-  const [roster,setRoster]=useState(loadTeacherRoster)
+  const {profile,go}=useApp()
+  const [received,setReceived]=useState<ClassReport[]>([])
+  const [loading,setLoading]=useState(true)
   const [assignments,setAssignments]=useState(()=>readAssignments().filter(item=>item.owned))
   const [tracked,setTracked]=useState(()=>assignments[0]?.value.id??'')
   const [query,setQuery]=useState('')
   const [tab,setTab]=useState<'progress'|'assignments'>('progress')
   const [reportStatus,setReportStatus]=useState('')
-  const importButton=useRef<HTMLButtonElement>(null)
   const filePicker=useRef<HTMLInputElement>(null)
+  useEffect(()=>{
+    let active=true
+    void readClassReports().then(reports=>{
+      if(active){setReceived(reports);setLoading(false)}
+    })
+    return ()=>{active=false}
+  },[])
 
   const search=matchStudentName(query)
   const ordered=newestReportsFirst(received)
@@ -39,42 +47,35 @@ export function TeacherPage() {
   const completed=tracked?received.filter(report=>report.assignments[tracked]).length:0
   const formatDate=(timestamp:number)=>new Date(timestamp).toLocaleDateString(localeTag(locale))
 
-  function changeRoster(next:TeacherRoster) {
-    try {saveTeacherRoster(next);setRoster(next);return true}
-    catch {
-      setReportStatus(t('O navegador não conseguiu guardar a lista da turma.','Der Browser konnte die Liste der Lerngruppe nicht speichern.'))
-      return false
-    }
-  }
-
   async function importFiles(files:File[]) {
     const outcome=await Promise.all(files.map(async file=>{
-      if(file.size>250_000)return null
       try{return parseClassReport(JSON.parse(await file.text()))}catch{return null}
     }))
     const valid=outcome.filter(report=>report!==null)
     try {
-      const reports=valid.length?importClassReports(valid):received
-      if(valid.length)setReceived(reports)
+      if(valid.length)setReceived(await importClassReports(valid))
       const invalid=files.length-valid.length
       const readLabel=valid.length===1?t('1 resumo lido','1 Bericht gelesen'):t(`${valid.length} resumos lidos`,`${valid.length} Berichte gelesen`)
       const invalidLabel=invalid===1?t(' · 1 ficheiro inválido',' · 1 ungültige Datei'):t(` · ${invalid} ficheiros inválidos`,` · ${invalid} ungültige Dateien`)
       setReportStatus(readLabel+(invalid?invalidLabel:''))
-      const currentRoster=loadTeacherRoster()
-      const next=matchRosterReports(currentRoster,reports)
-      if(next!==currentRoster)changeRoster(next)
-      else setRoster(currentRoster)
     } catch {setReportStatus(t('O navegador não conseguiu guardar os resumos.','Der Browser konnte die Berichte nicht speichern.'))}
   }
 
-  function removeReport(report:ClassReport) {
+  async function removeReport(report:ClassReport) {
     try {
-      setReceived(removeClassReport(report.studentId))
+      setReceived(await removeClassReport(report.studentId))
       setReportStatus(t(`Ficha de ${report.studentName} removida.`,`Der Bericht von ${report.studentName} wurde entfernt.`))
-      importButton.current?.focus()
-    } catch {
-      setReportStatus(t('O navegador não conseguiu remover a ficha.','Der Browser konnte den Bericht nicht entfernen.'))
-    }
+      go('sala-professora')
+      return true
+    } catch {return false}
+  }
+
+  if(studentId){
+    const report=received.find(item=>item.studentId===studentId)
+    if(report)return <StudentReport key={studentId} report={report} tracked={tracked} assignments={assignments} onRemove={()=>removeReport(report)}/>
+    const description=loading?t('A carregar a ficha…','Der Bericht wird geladen …'):
+      t('A ficha já não está importada neste navegador.','Dieser Bericht ist in diesem Browser nicht mehr vorhanden.')
+    return <PageHeader back="sala-professora" title={t('Ficha do aluno','Lernbericht')} description={description}/>
   }
 
   return <div className="classroom">
@@ -108,13 +109,12 @@ export function TeacherPage() {
         <div className="panel"><BookOpen size={21}/><span><b>{received.reduce((total,report)=>total+report.lessons,0)}</b><small>{t('aulas concluídas nos resumos','abgeschlossene Lektionen laut Berichten')}</small></span></div>
         <div className="panel"><ClipboardList size={21}/><span><b>{tracked?completed:assignments.length}</b><small>{tracked?t('resultados do desafio selecionado','Ergebnisse zur ausgewählten Aufgabe'):t('desafios criados','erstellte Aufgaben')}</small></span></div>
       </div>
-      <TeacherRosterPanel roster={roster} reports={ordered} onChange={next=>changeRoster(matchRosterReports(next,received))}/>
       <section className="panel standard-panel">
         <div className="heading-line">
           <div><h2>{t('Progresso por aluno','Fortschritt pro Person')}</h2>
             <p>{t('Importa os ficheiros JSON que os alunos te enviarem. O resumo com a data mais recente aparece primeiro.','Importiere die JSON-Dateien, die dir Lernende schicken. Der neueste Bericht steht oben.')}</p>
           </div>
-          <button ref={importButton} type="button" className="button outline" onClick={()=>filePicker.current?.click()}><Upload size={17}/> {t('Importar resumos','Berichte importieren')}</button>
+          <button type="button" className="button outline" disabled={loading} onClick={()=>filePicker.current?.click()}><Upload size={17}/> {t('Importar resumos','Berichte importieren')}</button>
           <input ref={filePicker} type="file" accept=".json,application/json" multiple hidden onChange={event=>{
             const files=Array.from(event.currentTarget.files??[])
             event.currentTarget.value=''
@@ -131,68 +131,17 @@ export function TeacherPage() {
         </div>
         <div className="classroom-students">{shown.map(report=>{
           const score=tracked?report.assignments[tracked]:undefined
-          return <details className="classroom-student" key={report.studentId} data-report-id={report.studentId}>
-            <summary><Avatar id={avatarFor(report.studentAvatar).id}/><div className="classroom-student-name"><strong>{report.studentName}</strong>
+          return <a className="classroom-student" key={report.studentId} data-report-id={report.studentId} href={href('sala-professora/aluno/'+report.studentId)}>
+            <Avatar id={avatarFor(report.studentAvatar).id}/><div className="classroom-student-name"><strong>{report.studentName}</strong>
               <small>{t('Atualizado em','Aktualisiert am')} <time dateTime={new Date(report.exportedAt).toISOString()}>{formatDate(report.exportedAt)}</time></small></div>
-              {tracked?(score?<Tag tone="green">{score.correct}/{score.total}</Tag>:<small>{t('Sem resultado no resumo','Kein Ergebnis im Bericht')}</small>):
-                <small>{t('Ver progresso','Fortschritt ansehen')}</small>}
-            </summary>
-            <div className="classroom-report-wrap">
-              <StudentReport report={report} detail={new Date(report.exportedAt).toLocaleString(localeTag(locale),{dateStyle:'short',timeStyle:'short'})}
-                onRemove={()=>removeReport(report)}/>
-            </div>
-          </details>
+            <span className="student-row-action">{tracked&&(score?<Tag tone="green">{score.correct}/{score.total}</Tag>:
+              <small>{t('Sem resultado no resumo','Kein Ergebnis im Bericht')}</small>)}<ArrowRight size={17}/></span>
+          </a>
         })}</div>
         {!shown.length&&<p>{received.length?t('Nenhum aluno corresponde à pesquisa.','Keine Person passt zur Suche.'):
           t('Os alunos aparecem aqui quando importares os primeiros resumos.','Die Lernenden erscheinen hier, sobald du die ersten Berichte importierst.')}</p>}
       </section>
     </>}
-  </div>
-}
-
-function StudentReport({report,detail,onRemove}:{report:ClassReport;detail:string;onRemove:()=>void}) {
-  const t=useT()
-  const [confirming,setConfirming]=useState(false)
-  const cancelButton=useRef<HTMLButtonElement>(null)
-  const removeButton=useRef<HTMLButtonElement>(null)
-  const restoreFocus=useRef(false)
-  useEffect(()=>{
-    if(confirming)cancelButton.current?.focus()
-    else if(restoreFocus.current){
-      restoreFocus.current=false
-      removeButton.current?.focus()
-    }
-  },[confirming])
-  const kinds={days:t('dias nesta semana','Lerntage in dieser Woche'),answers:t('respostas certas nesta semana','richtige Antworten in dieser Woche'),lessons:t('aulas no total','Lektionen insgesamt')}
-  return <div className="classroom-report">
-    <h3>{t('Resumo recebido','Empfangener Bericht')}</h3>
-    <small>{t('Gerado em','Erstellt am')} {detail}</small>
-    <small className="report-id">{t('ID do perfil','Profil-ID')} · {report.studentId}</small>
-    <p>{t(`${report.lessons} aulas concluídas · ${report.minutes} min de treino`,`${report.lessons} Lektionen abgeschlossen · ${report.minutes} Min. geübt`)}</p>
-    <div>A1 · {report.a1}/12 <Bar value={report.a1/12*100} label="A1"/></div>
-    <div>A2 · {report.a2}/{a2Units.length} <Bar value={report.a2/a2Units.length*100} label="A2"/></div>
-    {report.goal&&<p>{t('Meta','Lernziel')} · {report.goal.value}/{report.goal.target} {kinds[report.goal.kind]}</p>}
-    <p>{t(`${report.daysThisWeek} dias de estudo esta semana`,`${report.daysThisWeek} Lerntage in dieser Woche`)}</p>
-    {Object.entries(report.scores).some(([skill,score])=>skill!=='pronúncia'&&score.total>0)&&<ul>
-      {Object.entries(report.scores).filter(([skill,score])=>skill!=='pronúncia'&&score.total>0).map(([skill,score])=>
-        <li key={skill}>{t(skill)} · {score.correct}/{score.total} {t('certas','richtig')}</li>)}
-    </ul>}
-    {confirming?<div className="classroom-remove-confirm">
-      <p>{t(`Remover do painel a ficha de ${report.studentName}? Podes voltar a importar o ficheiro.`,
-        `Den Bericht von ${report.studentName} aus der Übersicht entfernen? Du kannst die Datei später erneut importieren.`)}</p>
-      <div className="actions">
-        <button ref={cancelButton} type="button" className="button outline compact" onClick={()=>{restoreFocus.current=true;setConfirming(false)}}>
-          {t('Cancelar','Abbrechen')}
-        </button>
-        <button type="button" className="button outline compact report-remove" onClick={onRemove}>
-          <Trash2 size={16}/> {t('Confirmar remoção','Entfernen bestätigen')}
-        </button>
-      </div>
-    </div>:<div className="actions">
-      <button ref={removeButton} type="button" className="button outline compact report-remove" onClick={()=>setConfirming(true)}>
-        <Trash2 size={16}/> {t('Remover ficha','Bericht entfernen')}
-      </button>
-    </div>}
   </div>
 }
 

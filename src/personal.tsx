@@ -100,7 +100,8 @@ export function ProgressPage(){
     {!profile.teacher&&<section className="panel strip classroom-export">
       <span className="feature-icon green"><Upload size={23}/></span>
       <div><h2>{t('Partilhar progresso com a professora','Fortschritt mit der Lehrkraft teilen')}</h2>
-        <p>{t('Descarrega um resumo das tuas aulas, metas e desafios e envia-o à professora.','Lade einen Kurzbericht zu deinen Lektionen, Lernzielen und Aufgaben herunter und schick ihn deiner Lehrkraft.')}</p>
+        <p>{t('Descarrega o ficheiro com o progresso, os resultados A1 e A2 e as tuas respostas aos desafios da professora. Envia-o à professora para os partilhares.',
+          'Lade die Datei mit deinem Lernfortschritt, deinen Ergebnissen auf A1 und A2 und deinen Antworten auf die Aufgaben der Lehrkraft herunter. Schick sie deiner Lehrkraft, um die Daten mit ihr zu teilen.')}</p>
       </div>
       <ShareProgressButton/>
     </section>}

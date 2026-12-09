@@ -172,3 +172,9 @@ export function importClassReports(reports:ClassReport[]) {
   localStorage.setItem(reportKey,JSON.stringify(next))
   return next
 }
+
+export function removeClassReport(studentId:string) {
+  const next=readClassReports().filter(report=>report.studentId!==studentId)
+  localStorage.setItem(reportKey,JSON.stringify(next))
+  return next
+}

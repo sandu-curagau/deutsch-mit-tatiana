@@ -1,10 +1,10 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, BookOpen, ClipboardList, Copy, GraduationCap, ListPlus, Search, Trash2, Upload, UsersRound } from 'lucide-react'
 import { Avatar, avatarFor } from './avatars'
 import { dueLabel } from './assigned-challenge'
 import { Bar, Tag, href, useApp } from './components'
 import { assignmentRoute, assignmentToken, classroomBank, customLimits, importClassReports, maxCustomQuestions,
-  parseClassReport, readAssignments, readClassReports, rememberAssignment, validCustomQuestion,
+  parseClassReport, readAssignments, readClassReports, rememberAssignment, removeClassReport, validCustomQuestion,
   type Assignment, type ClassReport, type CustomQuestion, type SavedAssignment } from './classroom'
 import { a2Units } from './data/a2'
 import { localeTag, useLocale, useT } from './i18n'
@@ -26,7 +26,8 @@ export function TeacherPage() {
   const [tracked,setTracked]=useState(()=>assignments[0]?.value.id??'')
   const [query,setQuery]=useState('')
   const [tab,setTab]=useState<'progress'|'assignments'>('progress')
-  const [importStatus,setImportStatus]=useState('')
+  const [reportStatus,setReportStatus]=useState('')
+  const importButton=useRef<HTMLButtonElement>(null)
   const filePicker=useRef<HTMLInputElement>(null)
 
   const match=(value:string)=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase()
@@ -45,8 +46,18 @@ export function TeacherPage() {
       const invalid=files.length-valid.length
       const readLabel=valid.length===1?t('1 resumo lido','1 Bericht gelesen'):t(`${valid.length} resumos lidos`,`${valid.length} Berichte gelesen`)
       const invalidLabel=invalid===1?t(' · 1 ficheiro inválido',' · 1 ungültige Datei'):t(` · ${invalid} ficheiros inválidos`,` · ${invalid} ungültige Dateien`)
-      setImportStatus(readLabel+(invalid?invalidLabel:''))
-    } catch {setImportStatus(t('O navegador não conseguiu guardar os resumos.','Der Browser konnte die Berichte nicht speichern.'))}
+      setReportStatus(readLabel+(invalid?invalidLabel:''))
+    } catch {setReportStatus(t('O navegador não conseguiu guardar os resumos.','Der Browser konnte die Berichte nicht speichern.'))}
+  }
+
+  function removeReport(report:ClassReport) {
+    try {
+      setReceived(removeClassReport(report.studentId))
+      setReportStatus(t(`Ficha de ${report.studentName} removida.`,`Der Bericht von ${report.studentName} wurde entfernt.`))
+      importButton.current?.focus()
+    } catch {
+      setReportStatus(t('O navegador não conseguiu remover a ficha.','Der Browser konnte den Bericht nicht entfernen.'))
+    }
   }
 
   return <div className="classroom">
@@ -84,14 +95,14 @@ export function TeacherPage() {
           <div><h2>{t('Progresso por aluno','Fortschritt pro Person')}</h2>
             <p>{t('Importa um ou vários ficheiros JSON que os alunos te enviarem. Cada aluno aparece pelo nome e pelo ID do seu perfil.','Importiere eine oder mehrere JSON-Dateien, die dir Lernende schicken. Jede Person erscheint mit ihrem Namen und ihrer Profil-ID.')}</p>
           </div>
-          <button type="button" className="button outline" onClick={()=>filePicker.current?.click()}><Upload size={17}/> {t('Importar resumos','Berichte importieren')}</button>
+          <button ref={importButton} type="button" className="button outline" onClick={()=>filePicker.current?.click()}><Upload size={17}/> {t('Importar resumos','Berichte importieren')}</button>
           <input ref={filePicker} type="file" accept=".json,application/json" multiple hidden onChange={event=>{
             const files=Array.from(event.currentTarget.files??[])
             event.currentTarget.value=''
             if(files.length)void importFiles(files)
           }}/>
         </div>
-        {importStatus&&<p role="status">{importStatus}</p>}
+        <p role="status" hidden={!reportStatus}>{reportStatus}</p>
         <div className="field-grid">
           <label className="field">{t('Procurar aluno','Lernende suchen')}<div className="profile-search"><Search size={16}/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder={t('Nome ou ID','Name oder ID')}/></div></label>
           {assignments.length>0&&<label className="field">{t('Acompanhar desafio','Aufgabe verfolgen')}<select aria-label={t('Acompanhar desafio','Aufgabe verfolgen')} value={tracked} onChange={event=>setTracked(event.target.value)}>
@@ -107,7 +118,8 @@ export function TeacherPage() {
                 <small>{t('Ver progresso','Fortschritt ansehen')}</small>}
             </summary>
             <div className="classroom-report-wrap">
-              <StudentReport report={report} detail={new Date(report.exportedAt).toLocaleString(localeTag(locale),{dateStyle:'short',timeStyle:'short'})}/>
+              <StudentReport report={report} detail={new Date(report.exportedAt).toLocaleString(localeTag(locale),{dateStyle:'short',timeStyle:'short'})}
+                onRemove={()=>removeReport(report)}/>
             </div>
           </details>
         })}</div>
@@ -118,8 +130,19 @@ export function TeacherPage() {
   </div>
 }
 
-function StudentReport({report,detail}:{report:ClassReport;detail:string}) {
+function StudentReport({report,detail,onRemove}:{report:ClassReport;detail:string;onRemove:()=>void}) {
   const t=useT()
+  const [confirming,setConfirming]=useState(false)
+  const cancelButton=useRef<HTMLButtonElement>(null)
+  const removeButton=useRef<HTMLButtonElement>(null)
+  const restoreFocus=useRef(false)
+  useEffect(()=>{
+    if(confirming)cancelButton.current?.focus()
+    else if(restoreFocus.current){
+      restoreFocus.current=false
+      removeButton.current?.focus()
+    }
+  },[confirming])
   const kinds={days:t('dias nesta semana','Lerntage in dieser Woche'),answers:t('respostas certas nesta semana','richtige Antworten in dieser Woche'),lessons:t('aulas no total','Lektionen insgesamt')}
   return <div className="classroom-report">
     <h3>{t('Resumo recebido','Empfangener Bericht')}</h3>
@@ -134,6 +157,22 @@ function StudentReport({report,detail}:{report:ClassReport;detail:string}) {
       {Object.entries(report.scores).filter(([skill,score])=>skill!=='pronúncia'&&score.total>0).map(([skill,score])=>
         <li key={skill}>{t(skill)} · {score.correct}/{score.total} {t('certas','richtig')}</li>)}
     </ul>}
+    {confirming?<div className="classroom-remove-confirm">
+      <p>{t(`Remover do painel a ficha de ${report.studentName}? Podes voltar a importar o ficheiro.`,
+        `Den Bericht von ${report.studentName} aus der Übersicht entfernen? Du kannst die Datei später erneut importieren.`)}</p>
+      <div className="actions">
+        <button ref={cancelButton} type="button" className="button outline compact" onClick={()=>{restoreFocus.current=true;setConfirming(false)}}>
+          {t('Cancelar','Abbrechen')}
+        </button>
+        <button type="button" className="button outline compact report-remove" onClick={onRemove}>
+          <Trash2 size={16}/> {t('Confirmar remoção','Entfernen bestätigen')}
+        </button>
+      </div>
+    </div>:<div className="actions">
+      <button ref={removeButton} type="button" className="button outline compact report-remove" onClick={()=>setConfirming(true)}>
+        <Trash2 size={16}/> {t('Remover ficha','Bericht entfernen')}
+      </button>
+    </div>}
   </div>
 }
 

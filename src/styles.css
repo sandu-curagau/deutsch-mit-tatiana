@@ -206,6 +206,9 @@ svg { flex-shrink: 0; }
 .classroom-report { display: grid; gap: 6px; padding: 12px; background: var(--hover); border-radius: 8px; color: var(--muted); font-size: 14px; }
 .classroom-report ul { padding-inline-start: 18px; margin: 0; }
 .classroom-report .progress-bar { margin-top: 4px; }
+.classroom-remove-confirm { display: grid; gap: 7px; padding-top: 6px; border-top: 1px solid var(--border); }
+.button.report-remove { color: var(--danger-ink); }
+.button.report-remove:hover { background: var(--danger-soft); }
 .classroom-question { min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: 8px; }
 .classroom-question legend { padding: 0 6px; color: var(--heading); font-weight: 760; }
 .classroom-question textarea,.classroom-share input { width: 100%; padding: 8px; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; font: inherit; }

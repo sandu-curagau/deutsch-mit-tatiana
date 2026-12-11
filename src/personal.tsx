@@ -8,7 +8,8 @@ import { lessons, revisions, trackNames, type Track } from './data/courses'
 import { grammar } from './data/grammar'
 import { alternativeVideo, resources, videos, worksheetFiles } from './data/sources'
 import inventory from './data/inventory.json'
-import { dailyStreak, parseProgress, skills, type Skill } from './storage'
+import { dailyStreak, skills, type Skill } from './storage'
+import { parseProfileBackup, profileBackup } from './profiles'
 import { GoalProgress } from './goal-progress'
 import { challengeThemes } from './data/challenges'
 import { a2Units } from './data/a2'
@@ -139,13 +140,13 @@ export function ProgressPage(){
 
 export function SettingsPage(){
   const t=useT()
-  const {prefs,setPrefs,progress,update,alert,profile}=useApp()
+  const {prefs,setPrefs,progress,alert,profile,restoreProfile}=useApp()
   const [selected,setSelected]=useState(lessons[0].id)
   const [offline,setOffline]=useState('')
   const [downloading,setDownloading]=useState(false)
-  const [file,setFile]=useState<File|null>(null)
+  const [backup,setBackup]=useState<ReturnType<typeof parseProfileBackup>|null>(null)
   const [consent,setConsent]=useState(false)
-  const [imported,setImported]=useState(false)
+  const [restoring,setRestoring]=useState(false)
   async function download(){
     const lesson=lessons.find(item=>item.id===selected)
     if(!lesson)return
@@ -156,18 +157,20 @@ export function SettingsPage(){
   }
   function exportFile(){
     const link=document.createElement('a')
-    const url=URL.createObjectURL(new Blob([JSON.stringify(progress,null,2)],{type:'application/json'}))
+    const url=URL.createObjectURL(new Blob([JSON.stringify(profileBackup(profile,progress),null,2)],{type:'application/json'}))
     const name=profile.name.replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')
-    link.href=url;link.download=name?`deutsch-mit-tatiana-${name}-progresso.json`:'deutsch-mit-tatiana-progresso.json';link.click()
+    link.href=url;link.download=name?`copia-de-seguranca-${name}.json`:'copia-de-seguranca-deutsch-mit-tatiana.json';link.click()
     setTimeout(()=>URL.revokeObjectURL(url),1200)
   }
   async function importFile(){
-    if(!file||!consent)return
+    if(!backup||!consent||restoring)return
+    setRestoring(true)
     try {
-      const value=parseProgress(JSON.parse(await file.text()))
-      update(()=>value)
-      setFile(null);setConsent(false);setImported(true)
-    }catch(error){alert((error as Error).message)}
+      await restoreProfile(backup.profile?backup:profileBackup(profile,backup.progress))
+    }catch{
+      alert(t('O navegador não conseguiu restaurar a cópia.','Der Browser konnte die Sicherung nicht wiederherstellen.'))
+      setRestoring(false)
+    }
   }
   return <><PageHeader title={t("Definições")} description={t("Personaliza as sessões, configura o áudio e guarda uma cópia do teu progresso.")}/>
     <div className="panel standard-panel"><h2>{t("O teu estudo")}</h2>
@@ -191,12 +194,30 @@ export function SettingsPage(){
       <div className="switch-list"><label><input type="checkbox" checked={prefs.recognition} onChange={e=>setPrefs({recognition:e.target.checked})}/>{' '}{t("Aceito ativar o reconhecimento de fala do navegador")}</label></div>
       <p className="muted">{t("O reconhecimento compara o texto reconhecido com o modelo. A pronúncia tem autoavaliação com gravação e reprodução.")}</p>
     </div>
-    <div className="panel standard-panel"><h2>{t("Cópia do progresso")}</h2><p>{t("Exporta as aulas, os favoritos e os resultados para reutilizares noutro navegador ou dispositivo.")}</p>
-      <div className="actions"><button className="button primary" onClick={exportFile}><ArrowDownToLine size={17}/>{' '}{t("Exportar progresso")}</button></div>
-      <label className="field">{t("Escolher cópia em formato JSON")}<input type="file" accept=".json,application/json" key={String(imported)} onChange={e=>{setFile(e.currentTarget.files?.[0]??null);setConsent(false)}}/></label>
-      {file&&<div className="switch-list"><label><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>{' '}{t("Substituir o progresso deste dispositivo pela cópia selecionada")}</label></div>}
-      <button className="button outline" disabled={!file||!consent} onClick={importFile}><Upload size={17}/>{' '}{t("Importar cópia")}</button>
-      {imported&&!file&&<p role="status">{t("Progresso importado.")}</p>}
+    <div className="panel standard-panel"><h2>{t('Cópia de segurança','Sicherung')}</h2>
+      <p>{t('Guarda uma cópia para recuperares o mesmo perfil e progresso noutro navegador ou dispositivo.',
+        'Speichere eine Sicherung, damit du dasselbe Profil und deinen Lernfortschritt in einem anderen Browser oder auf einem anderen Gerät wiederherstellen kannst.')}</p>
+      <div className="actions"><button className="button primary" onClick={exportFile}><ArrowDownToLine size={17}/>{' '}{t('Descarregar cópia de segurança','Sicherung herunterladen')}</button></div>
+      <label className="field">{t("Escolher cópia em formato JSON")}<input type="file" accept=".json,application/json" disabled={restoring} onChange={async event=>{
+        const input=event.currentTarget
+        const file=input.files?.[0]
+        setBackup(null)
+        setConsent(false)
+        if(!file)return
+        setRestoring(true)
+        try {setBackup(parseProfileBackup(JSON.parse(await file.text())))}
+        catch {
+          input.value=''
+          alert(t('Escolhe uma cópia de segurança descarregada nas Definições.','Wähle eine Sicherungsdatei aus, die du in den Einstellungen heruntergeladen hast.'))
+        }
+        finally {setRestoring(false)}
+      }}/></label>
+      {backup&&<div className="switch-list"><label><input type="checkbox" checked={consent} disabled={restoring} onChange={event=>setConsent(event.target.checked)}/>{' '}
+        {backup.profile?t(`Substituir o perfil e o progresso deste navegador pela cópia de ${backup.profile.name}`,
+          `Das Profil und den Lernfortschritt in diesem Browser durch die Sicherung von ${backup.profile.name} ersetzen`):
+          t('Substituir o progresso deste navegador pela cópia antiga e manter o perfil',
+            'Den Lernfortschritt in diesem Browser durch die ältere Sicherung ersetzen und das Profil behalten')}</label></div>}
+      <button className="button outline" disabled={!backup||!consent||restoring} onClick={importFile}><Upload size={17}/>{' '}{t("Importar cópia")}</button>
     </div>
   </>
 }

@@ -12,7 +12,7 @@ import { TestCenter } from './quiz'
 import { audioAssets, stopAudio } from './audio'
 import { loadExtension } from './curriculum'
 import { LanguageContext, localeTag, useT } from './i18n'
-import { loadLegacyProfile, loadLocalProfile, localProfileKey, recoverLocalProfile, saveLocalProfile, saveProfileCopy, type LegacyProfile, type Profile, type ProfileDraft } from './profiles'
+import { loadLegacyProfile, loadLocalProfile, localProfileKey, recoverLocalProfile, saveLocalProfile, saveProfileCopy, type LegacyProfile, type Profile, type ProfileBackup, type ProfileDraft } from './profiles'
 import { ProfileSetup } from './profile-setup'
 import { Avatar, avatarFor } from './avatars'
 
@@ -70,6 +70,7 @@ let extensionReady:Promise<void>|undefined
 function App(){
   const [profile,setProfile]=useState(loadLocalProfile)
   const [legacy,setLegacy]=useState<LegacyProfile|null|undefined>()
+  const [backupRevision,setBackupRevision]=useState(0)
   useEffect(()=>{
     if(profile||legacy!==undefined)return
     let active=true
@@ -94,6 +95,15 @@ function App(){
     window.addEventListener('storage',sync)
     return ()=>window.removeEventListener('storage',sync)
   },[])
+  async function restoreProfile(backup:ProfileBackup,locale?:Locale) {
+    const restored=backup.profile
+    await saveProgress(backup.progress,restored.id,{replacePending:true})
+    if(locale)savePreferences({...loadPreferences(restored.id),locale},restored.id)
+    saveLocalProfile(restored)
+    await saveProfileCopy(restored)
+    setBackupRevision(revision=>revision+1)
+    setProfile(restored)
+  }
   if(profile) {
     const id=profile.id
     function editProfile(patch:Partial<ProfileDraft>) {
@@ -104,12 +114,14 @@ function App(){
       setProfile(next)
       return true
     }
-    return <ProfileApp key={profile.id} profile={profile} editProfile={editProfile}/>
+    return <ProfileApp key={profile.id+':'+backupRevision} profile={profile} editProfile={editProfile}
+      restoreProfile={restoreProfile} restored={backupRevision>0}/>
   }
   if(legacy===undefined)return <main className="profile-setup"><div className="loading"><AudioLines size={25}/> A carregar…</div></main>
-  async function create(draft:ProfileDraft,locale:Locale,recover:boolean) {
+  async function create(draft:ProfileDraft,locale:Locale,recover:boolean,imported?:Progress) {
     const pending={id:crypto.randomUUID(),...draft}
-    if(recover&&legacy)await saveProgress(legacy.progress,pending.id)
+    const initial=imported??(recover?legacy?.progress:undefined)
+    if(initial)await saveProgress(initial,pending.id)
     const existing=loadLocalProfile()
     if(existing){setProfile(existing);return}
     const prefs=recover&&legacy?legacy.prefs:defaultPrefs
@@ -118,9 +130,9 @@ function App(){
     await saveProfileCopy(pending)
     setProfile(pending)
   }
-  return <ProfileSetup legacy={legacy} create={create}/>
+  return <ProfileSetup legacy={legacy} create={create} restoreProfile={restoreProfile}/>
 }
-type ClassProps={profile:Profile;editProfile:(patch:Partial<ProfileDraft>)=>boolean}
+type ClassProps={profile:Profile;editProfile:(patch:Partial<ProfileDraft>)=>boolean;restoreProfile:(backup:ProfileBackup)=>Promise<void>;restored:boolean}
 function ProfileApp(props:ClassProps){
   const [prefs,setPrefsState]=useState(()=>loadPreferences(props.profile.id))
   const latestPrefs=useRef(prefs)
@@ -132,12 +144,12 @@ function ProfileApp(props:ClassProps){
   }
   return <LanguageContext.Provider value={prefs.locale}><StudyApp {...props} prefs={prefs} setPrefs={setPrefs}/></LanguageContext.Provider>
 }
-function StudyApp({profile,editProfile,prefs,setPrefs}:ClassProps&{prefs:Preferences;setPrefs:(patch:Partial<Preferences>)=>void}){
+function StudyApp({profile,editProfile,restoreProfile,restored,prefs,setPrefs}:ClassProps&{prefs:Preferences;setPrefs:(patch:Partial<Preferences>)=>void}){
   const t=useT()
   const [path,setPath]=useState(getPath)
   const [ready,setReady]=useState(false)
   const [menu,setMenu]=useState(false)
-  const [message,setMessage]=useState('')
+  const [message,setMessage]=useState(()=>restored?t('Perfil e progresso restaurados.','Profil und Lernfortschritt wurden wiederhergestellt.'):'')
   const [progress,setProgress]=useState(freshProgress)
   const latestProgress=useRef(progress)
   const persistence=useRef(Promise.resolve())
@@ -187,7 +199,10 @@ function StudyApp({profile,editProfile,prefs,setPrefs}:ClassProps&{prefs:Prefere
   useEffect(()=>{document.title=navLabel+' · Deutsch mit Tatiana'},[navLabel])
   const name=profile.name
   const avatar=avatarFor(profile.avatar)
-  return <Context.Provider value={{progress,prefs,profile,editProfile,go,update,setPrefs,alert:setMessage,log:(id,skill,ok,label,correction,reasoning)=>update(old=>updatePractice(old,id,skill,ok,label,correction,undefined,reasoning))}}>
+  return <Context.Provider value={{progress,prefs,profile,editProfile,go,update,setPrefs,alert:setMessage,restoreProfile:async backup=>{
+    await persistence.current
+    await restoreProfile(backup)
+  },log:(id,skill,ok,label,correction,reasoning)=>update(old=>updatePractice(old,id,skill,ok,label,correction,undefined,reasoning))}}>
     <a className="skip" href="#main" onClick={event=>{event.preventDefault();main.current?.focus()}}>{t('Saltar para o conteúdo','Zum Inhalt springen')}</a>
     <div className={'app-shell'+(profile.teacher?' teacher-shell':'')}>
       {menu&&<button className="menu-shade" aria-label={t('Fechar menu','Menü schließen')} onClick={()=>setMenu(false)}/>}

@@ -6,6 +6,8 @@ import { byId, entriesFor, vocabulary, wordsForLesson } from './curriculum'
 import { lessons, revisions, trackNames, type Lesson, type Track } from './data/courses'
 import { dialogues } from './data/dialogues'
 import { grammar } from './data/grammar'
+import { everydayTasks } from './data/everyday'
+import { EverydayPractice } from './everyday-practice'
 import { alphabet, soundGuides } from './data/phonetics'
 import { Quiz, TestCenter } from './quiz'
 import { buildQuestions, grammarQuestion } from './questions'
@@ -68,6 +70,7 @@ export function LessonPage({lesson,start}:{lesson:Lesson;start?:string}){
   const [questions]=useState(()=>buildQuestions([lesson],'mixed',8))
   const back='aula/'+lesson.id
   const done=progress.lessons.includes(lesson.id)
+  const everyday=everydayTasks[lesson.id]
   useEffect(()=>{update(p=>({...p,recent:lesson.id}))},[lesson.id,update])
   if(session)return <Quiz items={questions} title={lesson.title} back={back} lesson={lesson.id}/>
   return <><PageHeader back={route[lesson.track]} label={t(trackNames[lesson.track]).toUpperCase()} title={lesson.title} description={lesson.summary}
@@ -85,6 +88,7 @@ export function LessonPage({lesson,start}:{lesson:Lesson;start?:string}){
         {lesson.track==='hotel'&&<a className="button outline" href={href('conversa/hotel-atender')}><Hotel size={17}/>{' '}{t("Simular atendimento")}</a>}
       </div>
     </div>
+    {everyday&&<EverydayPractice task={everyday}/>}
     {rules.length>0&&<section><SectionHeader title={t("Gramática deste capítulo")}/><div className="chip-list">{rules.map(rule=><a href={href('gramatica/'+rule.id)} className="button outline compact" key={rule.id}>{t(rule.title)}<ChevronRight size={15}/></a>)}</div></section>}
     {entries.length>0&&<section>
       <SectionHeader title={t("Cartões da aula")}/>

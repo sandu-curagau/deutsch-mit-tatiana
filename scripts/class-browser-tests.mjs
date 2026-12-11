@@ -15,14 +15,15 @@ const profileName=page=>page.getByRole('textbox',exact('O teu nome'))
 const newContext=browser=>browser.newContext({acceptDownloads:true})
 const browser=await chromium.launch({channel,headless:true})
 
-async function exportReport(page) {
+async function downloadJson(page,label) {
   const [file]=await Promise.all([
     page.waitForEvent('download'),
-    button(page,'Descarregar resumo para a professora').click(),
+    button(page,label).click(),
   ])
   const buffer=await readFile(await file.path())
   return {json:JSON.parse(buffer.toString('utf8')), payload:{name:file.suggestedFilename(),mimeType:'application/json',buffer}}
 }
+const exportReport=page=>downloadJson(page,'Descarregar resumo para a professora')
 
 try {
   const teacherContext=await newContext(browser)
@@ -83,11 +84,11 @@ try {
   assert(invitation.startsWith(root+'#/desafios/atribuido/'))
 
   await go(migrated,'progresso')
-  await heading(migrated,'Cria o teu perfil')
+  await heading(migrated,'Confirma o teu perfil')
   assert.equal(await profileName(migrated).inputValue(),'Ana Borges')
   assert.equal(await button(migrated,'Capivara com laranja').getAttribute('aria-pressed'),'true')
   assert(await migrated.getByRole('checkbox',{name:/Recuperar as metas e o progresso de Ana Borges/}).isChecked())
-  await button(migrated,'Começar').click()
+  await button(migrated,'Continuar com o meu progresso').click()
   await heading(migrated,'O meu progresso')
   await heading(migrated,'Drei richtige Antworten',2)
   assert.equal(await migrated.locator('.summary-card').nth(1).locator('strong').innerText(),'1')
@@ -225,6 +226,43 @@ try {
   await teacher.locator('.classroom-student').first().waitFor()
   assert.equal(await teacher.locator('.classroom-student').count(),2)
 
+  await go(fresh,'definicoes')
+  await heading(fresh,'Definições')
+  const backup=await downloadJson(fresh,'Descarregar cópia de segurança')
+  assert.equal(backup.json.profile.id,finished.json.studentId)
+  const restoredContext=await newContext(browser)
+  const restored=await restoredContext.newPage()
+  await go(restored,'perfis')
+  await heading(restored,'Cria o teu perfil')
+  await restored.getByText('Restaurar perfil de uma cópia',{exact:true}).click()
+  const backupPicker=restored.getByLabel('Escolher cópia em formato JSON')
+  await backupPicker.setInputFiles(finished.payload)
+  await text(restored,'Escolhe a cópia de segurança descarregada nas Definições.')
+  await backupPicker.setInputFiles(backup.payload)
+  await button(restored,'Restaurar perfil de Ana B.').click()
+  await heading(restored,'O meu perfil')
+  await restored.reload()
+  await heading(restored,'O meu perfil')
+  assert.deepEqual(await active(restored),backup.json.profile)
+  await profileName(restored).fill('Ana B. restaurada')
+  await button(restored,'Guardar nome').click()
+  const continued=await exportReport(restored)
+  assert.equal(continued.json.studentId,finished.json.studentId)
+  assert.deepEqual(continued.json.activityHistory,finished.json.activityHistory)
+  assert.equal(continued.json.studentName,'Ana B. restaurada')
+  await picker.setInputFiles(continued.payload)
+  await teacher.getByText('Ana B. restaurada',{exact:true}).waitFor()
+  assert.equal(await teacher.locator('.classroom-student').count(),2)
+  await restoredContext.close()
+
+  await go(migrated,'definicoes')
+  await heading(migrated,'Definições')
+  await migrated.getByLabel('Escolher cópia em formato JSON').setInputFiles(backup.payload)
+  await migrated.getByLabel('Substituir o perfil e o progresso deste navegador pela cópia de Ana B.').check()
+  await button(migrated,'Importar cópia').click()
+  await text(migrated,'Perfil e progresso restaurados.')
+  assert.deepEqual(await active(migrated),backup.json.profile)
+
   const duplicate=teacher.locator(`[data-report-id="${oldId}"]`)
   await duplicate.click()
   await heading(teacher,'Ana B.')
@@ -242,7 +280,7 @@ try {
   await teacher.locator('.classroom-student').first().waitFor()
   assert.equal(await teacher.locator('.classroom-student').count(),1)
   await teacher.locator('.classroom-student').click()
-  await heading(teacher,'Ana B.')
+  await heading(teacher,'Ana B. restaurada')
   assert.match(await teacher.locator('.student-report-meta').innerText(),new RegExp(finished.json.studentId))
   await teacher.getByRole('link',exact('Voltar')).click()
   await picker.setInputFiles(renamed.payload)

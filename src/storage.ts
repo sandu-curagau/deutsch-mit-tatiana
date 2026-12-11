@@ -119,14 +119,18 @@ export async function loadProgress(profile='tatiana'):Promise<Progress> {
   try {const value=await transaction('readonly',store=>store.get(profileKey('progress',profile)));if(value) return parseProgress(value)} catch {}
   try {return parseProgress(JSON.parse(localStorage.getItem(profileKey('dmt-progress',profile))??'null'))} catch {return freshProgress()}
 }
-export async function saveProgress(value:Progress,profile='tatiana') {
+export async function saveProgress(value:Progress,profile='tatiana',options?:{replacePending:boolean}) {
   const pendingProgressKey=profileKey('dmt-pending-progress',profile)
   const fallbackProgressKey=profileKey('dmt-progress',profile)
   const contents=JSON.stringify(value)
+  let pendingAtStart:string|null=contents
+  if(options?.replacePending){
+    try {pendingAtStart=localStorage.getItem(pendingProgressKey)} catch {}
+  }
   try {await transaction('readwrite',store=>store.put(value,profileKey('progress',profile)))}
-  catch {localStorage.setItem(fallbackProgressKey,contents);return}
+  catch {localStorage.setItem(options?.replacePending?pendingProgressKey:fallbackProgressKey,contents);return}
   try {
-    if(localStorage.getItem(pendingProgressKey)===contents) {
+    if(localStorage.getItem(pendingProgressKey)===pendingAtStart) {
       localStorage.removeItem(pendingProgressKey)
       localStorage.removeItem(fallbackProgressKey)
     }

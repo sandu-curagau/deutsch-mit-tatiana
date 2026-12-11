@@ -1,8 +1,10 @@
-import { legacyIdentity, loadPreferences, loadProgress, readLocalData, writeLocalData, type Preferences, type Progress } from './storage'
+import { legacyIdentity, loadPreferences, loadProgress, parseProgress, readLocalData, writeLocalData, type Preferences, type Progress } from './storage'
 
 export type Profile = {id:string; name:string; avatar:string; teacher:boolean}
 export type ProfileDraft = Omit<Profile,'id'>
 export type LegacyProfile = {draft:ProfileDraft; prefs:Preferences; progress:Progress}
+export type ProfileBackup = {format:'deutsch-mit-tatiana-backup'; version:1; profile:Profile; progress:Progress}
+type ImportedBackup = ProfileBackup | {profile:null; progress:Progress}
 
 export const localProfileKey='dmt-local-profile-v1'
 export const profileIdPattern=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/
@@ -19,6 +21,21 @@ function parseProfile(value:unknown):Profile|null {
     }
   }
   return null
+}
+
+export function profileBackup(profile:Profile,progress:Progress):ProfileBackup {
+  return {format:'deutsch-mit-tatiana-backup',version:1,profile,progress}
+}
+
+export function parseProfileBackup(value:unknown):ImportedBackup {
+  if(value&&typeof value==='object'&&'format' in value&&value.format==='deutsch-mit-tatiana-backup'){
+    const profile='profile' in value?parseProfile(value.profile):null
+    if(!('version' in value)||value.version!==1||!profile||!('progress' in value)){
+      throw new Error('Cópia de segurança inválida.')
+    }
+    return profileBackup(profile,parseProgress(value.progress))
+  }
+  return {profile:null,progress:parseProgress(value)}
 }
 
 export function loadLocalProfile():Profile|null {

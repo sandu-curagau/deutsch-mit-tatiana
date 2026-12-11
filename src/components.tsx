@@ -6,12 +6,13 @@ import { normalise } from './language'
 import { progressLabel, type Preferences, type Progress, type Reasoning, type Skill } from './storage'
 import type { Entry } from './data/vocabulary'
 import { notesFor, sourcesFor } from './curriculum'
-import type { Profile, ProfileDraft } from './profiles'
+import type { Profile, ProfileBackup, ProfileDraft } from './profiles'
 
 export type AppContext = {
   progress:Progress; prefs:Preferences; profile:Profile;
   update:(fn:(old:Progress)=>Progress)=>void; setPrefs:(patch:Partial<Preferences>)=>void;
   editProfile:(patch:Partial<ProfileDraft>)=>boolean;
+  restoreProfile:(backup:ProfileBackup)=>Promise<void>;
   go:(path:string)=>void; alert:(message:string)=>void;
   log:(id:string,skill:Skill,ok:boolean,label:string,expected?:string,reasoning?:Reasoning)=>void
 }

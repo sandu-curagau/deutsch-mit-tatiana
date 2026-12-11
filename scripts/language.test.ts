@@ -6,7 +6,10 @@ import { buildQuestions, checkAnswer, entryQuestion } from '../src/questions'
 import { lessons } from '../src/data/courses'
 import { countries, countryOrigin, states } from '../src/data/geography'
 import { byId, notesFor, vocabulary, wordsForLesson } from '../src/curriculum'
-import { a2Questions, a2Units } from '../src/data/a2'
+import { a2ExtraPractice, a2Questions, a2Units } from '../src/data/a2'
+import { everydayTasks } from '../src/data/everyday'
+import { audioKey } from '../src/audio-key'
+import audioIndex from '../public/audio/index.json'
 import { videos } from '../src/data/sources'
 import inventory from '../src/data/inventory.json'
 
@@ -60,6 +63,21 @@ test('a pergunta A2 aceita orações causais com weil e da',()=>{
   assert(checkAnswer(question,'weil mein Rücken wehtut').correct)
   assert(checkAnswer(question,'da mein Rücken wehtut').correct)
   assert.equal(checkAnswer(question,'weil wehtut mein Rücken').correct,false)
+})
+
+test('os novos exercícios pertencem a aulas existentes e têm soluções e áudio local',()=>{
+  const lessonIds=new Set([...lessons.map(lesson=>lesson.id),...a2Units.map(unit=>unit.id)])
+  for(const [id,task] of Object.entries(everydayTasks)){
+    assert(lessonIds.has(id))
+    assert(task?.model&&task.review.every(Boolean))
+    if(task.kind==='form')assert(task.fields.every(field=>task.model.includes(field.answer)))
+  }
+  for(const [id,question] of Object.entries(a2ExtraPractice)){
+    assert(a2Units.some(unit=>unit.id===id))
+    assert(question?.explanation&&question.explanationDE)
+    assert.equal(question.options?.filter(option=>option===question.answer).length,1)
+    if(question.audio)assert(audioIndex.includes(audioKey(question.audio)))
+  }
 })
 test('agendamento independente por competência e ficheiro de exportação válido',()=>{
   const now=150_000_000

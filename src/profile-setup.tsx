@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { ArrowRight, GraduationCap, Languages } from 'lucide-react'
 import { AvatarPicker, avatars } from './avatars'
 import { LanguageContext, localeTag, useT } from './i18n'
-import { maxProfileNameLength, type LegacyProfile, type ProfileDraft } from './profiles'
-import type { Locale } from './storage'
+import { maxProfileNameLength, parseProfileBackup, type LegacyProfile, type ProfileBackup, type ProfileDraft } from './profiles'
+import type { Locale, Progress } from './storage'
 
 export const localDataMessage=[
   'A aplicação funciona sem servidor nem base de dados online. O teu progresso fica neste navegador e está associado ao endereço do site. A versão local e a publicada guardam perfis separados. Se mudares de navegador ou dispositivo, ou apagares os dados do site, precisas de uma cópia de segurança para recuperares o progresso.',
@@ -15,7 +15,11 @@ export const shareDataMessage=[
   'Deine Lehrkraft sieht deinen Lernfortschritt erst, wenn du den Kurzbericht aus deinem Profil herunterlädst und ihr die Datei schickst.',
 ] as const
 
-type Props={legacy:LegacyProfile|null;create:(draft:ProfileDraft,locale:Locale,recover:boolean)=>Promise<void>}
+type Props={
+  legacy:LegacyProfile|null
+  create:(draft:ProfileDraft,locale:Locale,recover:boolean,imported?:Progress)=>Promise<void>
+  restoreProfile:(backup:ProfileBackup,locale:Locale)=>Promise<void>
+}
 
 export function ProfileSetup(props:Props) {
   const [locale,setLocale]=useState<Locale>(props.legacy?.prefs.locale??'pt')
@@ -27,7 +31,7 @@ export function ProfileSetup(props:Props) {
   return <LanguageContext.Provider value={locale}><SetupForm {...props} locale={locale} setLocale={setLocale}/></LanguageContext.Provider>
 }
 
-function SetupForm({legacy,create,locale,setLocale}:Props&{locale:Locale;setLocale:(locale:Locale)=>void}) {
+function SetupForm({legacy,create,restoreProfile,locale,setLocale}:Props&{locale:Locale;setLocale:(locale:Locale)=>void}) {
   const t=useT()
   const [name,setName]=useState(legacy?.draft.name??'')
   const [avatar,setAvatar]=useState<string>(()=>avatars.find(item=>item.id===legacy?.draft.avatar)?.id??'')
@@ -35,7 +39,9 @@ function SetupForm({legacy,create,locale,setLocale}:Props&{locale:Locale;setLoca
   const [recover,setRecover]=useState(!!legacy)
   const [busy,setBusy]=useState(false)
   const [failed,setFailed]=useState(false)
-  const valid=!!name.trim()&&!!avatar
+  const [backup,setBackup]=useState<ReturnType<typeof parseProfileBackup>|null>(null)
+  const [backupError,setBackupError]=useState(false)
+  const valid=!!name.trim()&&!!avatar&&!backup?.profile
 
   return <main className="profile-setup">
     <header className="profile-setup-header">
@@ -48,10 +54,43 @@ function SetupForm({legacy,create,locale,setLocale}:Props&{locale:Locale;setLoca
       if(!valid||busy)return
       setBusy(true)
       setFailed(false)
-      try {await create({name:name.trim(),avatar,teacher},locale,recover)}
+      try {await create({name:name.trim(),avatar,teacher},locale,recover,backup?.profile===null?backup.progress:undefined)}
       catch {setFailed(true);setBusy(false)}
     }}>
-      <div><h1>{t('Cria o teu perfil','Erstelle dein Profil')}</h1><p>{t('Um perfil por navegador.','Ein Profil pro Browser.')}</p></div>
+      <div>
+        <h1>{legacy?t('Confirma o teu perfil','Bestätige dein Profil'):t('Cria o teu perfil','Erstelle dein Profil')}</h1>
+        <p>{legacy?t('Encontrámos um perfil anterior neste navegador. Confirma o nome e o avatar para continuares.',
+          'Wir haben in diesem Browser ein früheres Profil gefunden. Bestätige deinen Namen und deinen Avatar, um fortzufahren.'):
+          t('Um perfil por navegador.','Ein Profil pro Browser.')}</p>
+      </div>
+      <details className="profile-restore">
+        <summary>{t('Restaurar perfil de uma cópia','Profil aus einer Sicherung wiederherstellen')}</summary>
+        {!backup&&<label className="field">{t('Escolher cópia em formato JSON','JSON-Sicherung auswählen')}
+          <input type="file" accept=".json,application/json" disabled={busy} onChange={async event=>{
+            const file=event.currentTarget.files?.[0]
+            event.currentTarget.value=''
+            if(!file)return
+            setBusy(true)
+            setBackup(null)
+            setBackupError(false)
+            try {setBackup(parseProfileBackup(JSON.parse(await file.text())))}
+            catch {setBackupError(true)}
+            finally {setBusy(false)}
+          }}/>
+        </label>}
+        {backupError&&<p role="alert">{t('Escolhe a cópia de segurança descarregada nas Definições.','Wähle die Sicherungsdatei aus, die du in den Einstellungen heruntergeladen hast.')}</p>}
+        {backup&&<div className="actions">
+          {backup.profile?<button type="button" className="button outline" disabled={busy} onClick={async()=>{
+            setBusy(true)
+            setFailed(false)
+            try {await restoreProfile(backup,locale)}
+            catch {setFailed(true);setBusy(false)}
+          }}>{t(`Restaurar perfil de ${backup.profile.name}`,`Profil von ${backup.profile.name} wiederherstellen`)}</button>:
+            <p>{t('Esta cópia antiga só tem o progresso. Escolhe o nome e o avatar e clica em Começar para o recuperar.',
+              'Diese ältere Sicherung enthält nur deinen Lernfortschritt. Wähle einen Namen und einen Avatar und klicke auf „Starten“, um ihn wiederherzustellen.')}</p>}
+          <button type="button" className="button outline compact" disabled={busy} onClick={()=>setBackup(null)}>{t('Cancelar','Abbrechen')}</button>
+        </div>}
+      </details>
       <label className="field">{t('O teu nome','Dein Name')}<input autoComplete="nickname" required maxLength={maxProfileNameLength} value={name}
         onChange={event=>setName(event.target.value)}/></label>
       <h2 id="setup-avatar-title">{t('Escolhe o teu avatar','Wähle deinen Avatar')}</h2>
@@ -60,12 +99,13 @@ function SetupForm({legacy,create,locale,setLocale}:Props&{locale:Locale;setLoca
         <p>{t(...localDataMessage)}</p>
         <p>{t(...shareDataMessage)}</p>
       </div>
-      {legacy&&<label className="setup-check"><input type="checkbox" checked={recover} onChange={event=>setRecover(event.target.checked)}/>
+      {legacy&&!backup&&<label className="setup-check"><input type="checkbox" checked={recover} onChange={event=>setRecover(event.target.checked)}/>
         {legacy.draft.name?t(`Recuperar as metas e o progresso de ${legacy.draft.name} neste navegador`,`Lernziele und Fortschritt von ${legacy.draft.name} in diesem Browser übernehmen`):
           t('Recuperar as metas e o progresso do perfil anterior','Lernziele und Fortschritt des bisherigen Profils übernehmen')}</label>}
       <label className="setup-check"><input type="checkbox" checked={teacher} onChange={event=>setTeacher(event.target.checked)}/>
         <GraduationCap size={18}/>{t('Usar a área da professora','Bereich für die Lehrkraft nutzen')}</label>
-      <button className="button primary" disabled={!valid||busy}>{busy?t('A guardar…','Wird gespeichert …'):t('Começar','Starten')} <ArrowRight size={17}/></button>
+      <button className="button primary" disabled={!valid||busy}>{busy?t('A guardar…','Wird gespeichert …'):
+        legacy&&recover&&!backup?t('Continuar com o meu progresso','Mit meinem Lernfortschritt fortfahren'):t('Começar','Starten')} <ArrowRight size={17}/></button>
       {failed&&<p role="alert">{t('O navegador não conseguiu guardar o perfil. Tenta novamente.','Der Browser konnte das Profil nicht speichern. Versuch es noch einmal.')}</p>}
     </form>
   </main>

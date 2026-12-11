@@ -199,3 +199,33 @@ export function a2Questions(unit:Unit):Question[] {
     explanationDE:task.reason[1],
   }))
 }
+
+const trainAnnouncement='Achtung am Gleis vier. Wegen einer Störung fährt der Regionalexpress nach Hannover heute von Gleis sechs ab. Er hat etwa zwanzig Minuten Verspätung. Reisende nach Celle können auch die S-Bahn um vierzehn Uhr zweiunddreißig nehmen.'
+const voicemail='Guten Tag, hier ist die Praxis Sommer. Ihr Termin am Mittwoch um neun Uhr muss leider ausfallen. Am Donnerstag um elf Uhr haben wir noch einen Termin frei. Wenn Sie am Donnerstag keine Zeit haben, rufen Sie uns bitte bis morgen Mittag zurück.'
+
+export const a2ExtraPractice:Partial<Record<string,Question>>={
+  'a2-umsteigen':{
+    id:'a2-ansage-celle',skill:'compreensão oral',prompt:'Welche Alternative haben Reisende nach Celle?',promptLocale:'de',
+    audio:trainAnnouncement,reveal:trainAnnouncement,
+    options:['Sie können die S-Bahn um 14:32 Uhr nehmen.','Sie können den Zug am Gleis vier nehmen.','Sie müssen zwanzig Minuten auf die S-Bahn warten.'],
+    answer:'Sie können die S-Bahn um 14:32 Uhr nehmen.',
+    explanation:'A última frase dá a alternativa para Celle. O atraso de vinte minutos refere-se ao Regionalexpress.',
+    explanationDE:'Der letzte Satz nennt die Alternative für Reisende nach Celle. Die zwanzig Minuten Verspätung beziehen sich auf den Regionalexpress.',
+  },
+  'a2-gesundheit':{
+    id:'a2-anruf-praxis',skill:'compreensão oral',prompt:'Was soll man tun, wenn der Termin am Donnerstag nicht passt?',promptLocale:'de',
+    audio:voicemail,reveal:voicemail,
+    options:['Bis morgen Mittag in der Praxis anrufen.','Am Mittwoch um neun zur Praxis gehen.','Am Donnerstag nach elf Uhr zurückrufen.'],
+    answer:'Bis morgen Mittag in der Praxis anrufen.',
+    explanation:'«Bis morgen Mittag» indica o prazo para ligar, se a nova hora não servir. A marcação de quarta-feira foi cancelada.',
+    explanationDE:'„Bis morgen Mittag“ ist die Frist für den Rückruf, falls der neue Termin nicht passt. Der Termin am Mittwoch fällt aus.',
+  },
+  'a2-einkaufen':{
+    id:'a2-hinweis-umtausch',skill:'vocabulário',prompt:'Was braucht man, um eine unbenutzte Jacke umzutauschen?',promptLocale:'de',
+    stem:'Umtausch innerhalb von 14 Tagen möglich. Bitte bringen Sie den Kassenbon mit. Die Ware darf nicht benutzt sein. Reduzierte Ware ist vom Umtausch ausgeschlossen.',
+    options:['Den Kassenbon.','Eine Kundenkarte.','Einen Termin.'],
+    answer:'Den Kassenbon.',
+    explanation:'«Bitte bringen Sie den Kassenbon mit» pede o talão de compra. «Innerhalb von 14 Tagen» é o prazo para a troca.',
+    explanationDE:'„Bitte bringen Sie den Kassenbon mit“ nennt den Beleg, den man braucht. „Innerhalb von 14 Tagen“ nennt die Frist für den Umtausch.',
+  },
+}

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { ArrowRight, BookOpen, Check, ClipboardCheck, GraduationCap, MessagesSquare } from 'lucide-react'
-import { a2Questions, a2Units } from './data/a2'
+import { a2ExtraPractice, a2Questions, a2Units } from './data/a2'
+import { everydayTasks } from './data/everyday'
+import { EverydayPractice } from './everyday-practice'
 import { Bar, PageHeader, Sound, Tag, href, useApp } from './components'
 import { useLocale, useT } from './i18n'
 import { Quiz } from './quiz'
@@ -8,10 +10,12 @@ import { shuffle } from './language'
 
 function practiceQuestions(unitId:string) {
   const unit=a2Units.find(item=>item.id===unitId)
-  const questions=unitId==='revisao'?a2Units.flatMap((item,index)=>{
+  const supplemental=a2ExtraPractice[unitId]
+  const questions=unitId==='revisao'?[...a2Units.flatMap((item,index)=>{
     const items=a2Questions(item)
     return index%2===0?[items[0],items[1]]:[items[2],items[3]]
-  }):unit?a2Questions(unit):[]
+  }),...Object.values(a2ExtraPractice).filter(question=>question!==undefined)]:unit?a2Questions(unit):[]
+  if(supplemental)questions.push(supplemental)
   return questions.map(question=>question.options?{...question,options:shuffle(question.options)}:question)
 }
 
@@ -21,6 +25,7 @@ export function A2Course({unitId,practice}:{unitId:string;practice:boolean}) {
   const [round,setRound]=useState(()=>({id:0,items:practiceQuestions(unitId)}))
   const done=a2Units.filter(unit=>progress.lessons.includes(unit.id)).length
   const unit=a2Units.find(item=>item.id===unitId)
+  const everyday=everydayTasks[unitId]
   const restart=()=>setRound(old=>({id:old.id+1,items:practiceQuestions(unitId)}))
   if(unitId==='revisao') {
     return <Quiz key={round.id} title={t('Teste de revisão A2','A2-Wiederholungstest')} items={round.items} back="a2" test
@@ -55,6 +60,7 @@ export function A2Course({unitId,practice}:{unitId:string;practice:boolean}) {
           </details>
         </section>
       </div>
+      {everyday&&<EverydayPractice task={everyday}/>}
     </>
   }
   return <>
@@ -77,7 +83,7 @@ export function A2Course({unitId,practice}:{unitId:string;practice:boolean}) {
     </div>
     <a className="panel route-row a2-review" href={href('a2/revisao')}>
       <span className="feature-icon amber"><ClipboardCheck size={22}/></span>
-      <div><h2>{t('Teste de revisão A2','A2-Wiederholungstest')}</h2><p>{t('16 perguntas de leitura, escuta, gramática e escrita.','16 Aufgaben zum Lesen, Hören, zur Grammatik und zum Schreiben.')}</p></div>
+      <div><h2>{t('Teste de revisão A2','A2-Wiederholungstest')}</h2><p>{t('Leitura, escuta, gramática e escrita.','Lesen, Hören, Grammatik und Schreiben.')}</p></div>
       <ArrowRight size={19}/>
     </a>
   </>

@@ -8,7 +8,7 @@ import { states, countries } from '../src/data/geography'
 import { dateDE, monthNames, numberDE, timeDE } from '../src/language'
 import { reading, sentenceCorrections } from '../src/data/reading'
 import { challengeThemes } from '../src/data/challenges'
-import { a2Questions, a2Units } from '../src/data/a2'
+import { a2ExtraPractice, a2Questions, a2Units } from '../src/data/a2'
 import { duelCards, hotelScenes, mimeCards } from '../src/data/group-games'
 
 const clips=new Map<string,{key:string;text:string;spoken:string;voice:string}>()
@@ -33,6 +33,7 @@ a2Units.forEach(unit=>{
   add(unit.sample[0])
   a2Questions(unit).forEach(task=>{add(task.audio);add(task.reveal)})
 })
+Object.values(a2ExtraPractice).forEach(task=>add(task?.audio))
 duelCards.forEach(card=>add(card.answer))
 mimeCards.forEach(card=>add(card.model))
 hotelScenes.forEach(scene=>scene.model.forEach(line=>add(line)))

@@ -172,6 +172,10 @@ svg { flex-shrink: 0; }
 .a2-progress h2,.a2-review h2 { font-size: 17px; }
 .a2-progress p,.a2-review p,.a2-unit p { color: var(--muted); font-size: 14px; }
 .a2-unit-grid,.a2-lesson-layout { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px; align-items: start; }
+.everyday-practice { margin-block: 14px; }
+.everyday-practice summary { cursor: pointer; color: var(--blue-ink); font-weight: 760; }
+.everyday-text { white-space: pre-line; background: var(--hover); border-radius: 8px; padding: 10px 12px; }
+.everyday-draft { width: 100%; resize: vertical; font: inherit; color: var(--ink); background: var(--surface); padding: 10px; border: 1px solid var(--border); border-radius: 8px; }
 .a2-unit { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px; height: 100%; }
 .a2-unit h2 { font-size: 17px; margin-bottom: 4px; }
 .a2-unit .tag { margin-top: 8px; }
@@ -202,7 +206,7 @@ svg { flex-shrink: 0; }
 .classroom-student-name { display: grid; overflow-wrap: anywhere; }
 .student-row-action { display: flex; align-items: center; gap: 7px; color: var(--blue-ink); }
 .student-row-action small { max-width: 13ch; }
-.classroom-roster-edit summary { cursor: pointer; color: var(--blue-ink); font-weight: 760; }
+.classroom-roster-edit summary,.profile-restore summary { cursor: pointer; color: var(--blue-ink); font-weight: 760; }
 .classroom-roster-edit > p { margin: 7px 0; color: var(--muted); font-size: 14px; }
 .student-report-meta { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .student-section,.student-attempts { display: grid; gap: 12px; }

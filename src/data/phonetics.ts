@@ -1,4 +1,5 @@
 import { makeEntry } from './vocabulary'
+import { vowelModels } from './vowel-models'
 
 export const alphabet = [
   ['A','aː','Abend','A longo em Abend; curto em Apfel.','Apfel'],
@@ -37,7 +38,7 @@ export const soundGuides = [
   {label:'W, V, J e Y',ipa:'[v] · [f] · [j]',tip:'No W, encosta os dentes ao lábio inferior e usa voz. Em Vater, deixa passar só o ar. Em ja, a língua sobe como para um i breve.',words:['Wasser','Vater','Vase','ja','Yoga','typisch']},
   {label:'Z, SCH, SP e ST',ipa:'[t͡s] · [ʃ] · [ʃp] · [ʃt]',tip:'No Z, junta um t e um s. SCH aproxima-se do ch de chuva. No início de spielen e Straße, ouve ch antes de p ou t.',words:['Zug','Schule','spielen','Straße']},
   {label:'CH de ich e de Bach',ipa:'[ç] · [x]',tip:'Para ich, aproxima a parte da frente da língua do palato duro e sopra sem voz. Para Bach, recua o dorso da língua em direção ao céu da boca mais atrás.',words:['ich','Bach','Licht','Nacht']},
-  {label:'EI, IE, EU, ÄU e AU',ipa:'[aɪ̯] · [iː] · [ɔʏ̯] · [aʊ̯]',tip:'EI começa com a aberto e desliza para i. IE mantém o i. EU e ÄU partilham o mesmo som. Em AU, passa de a para u.',words:['Eis','Lied','neu','Häuser','Auto']},
+  {label:'EI, IE, EU, ÄU e AU',ipa:'[aɪ̯] · [iː] · [ɔɪ̯] · [aʊ̯]',tip:'EI começa com a aberto e desliza para i. IE soa como um i longo. EU e ÄU partilham o mesmo som. Em AU, passa de a para u.',words:vowelModels.map(example=>example.word),vowelModels},
   {label:'Ä, Ö e Ü',ipa:'[ɛ] · [øː] · [yː]',tip:'Abre o e em Äpfel. Em schön e Tür, arredonda os lábios sem puxar a língua para trás.',words:['Äpfel','schön','Tür','Bett','Beet']},
   {label:'Vogais longas e curtas',ipa:'[ɛ] · [eː] · [ɪ] · [iː]',tip:'Compara Bett e Beet. Além da duração, a boca abre mais no e curto. Mantém a vogal longa sem a transformar em ditongo.',words:['Bett','Beet','bitten','bieten']},
   {label:'Consoantes e final das palavras',ipa:'[t] · [p] · [k] · [s]',tip:'No fim de Rad ou Tag, perde-se a vibração do d ou do g. No plural Räder, volta a ouvir-se d. Em Straße, a letra ß é um s surdo.',words:['Rad','Rat','Räder','Tag','Tage','Straße','Fuß']},

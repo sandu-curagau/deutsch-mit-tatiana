@@ -494,6 +494,8 @@ details > p { margin-top: 8px; color: var(--muted); }
 .recording-check p,.recording .hint { font-size: 13px; }
 .practice-controls { border-top: 1px solid var(--border); padding-top: 11px; }
 .sound-guide { display: grid; grid-template-columns: 154px 1fr; gap: 14px; align-items: center; background: var(--hover); padding: 15px; border-radius: 10px; }
+.vowel-example { display: grid; justify-items: start; gap: 3px; }
+.vowel-example small { color: var(--muted); }
 .articulation { display: grid; place-items: center; align-content: center; color: var(--lilac-ink); background: var(--lilac-soft); border-radius: 10px; height: 122px; text-align: center; }
 .articulation b { padding: 2px 4px 5px; font-size: 13px; }
 .articulation svg { width: min(111px,90%); height: 76px; }

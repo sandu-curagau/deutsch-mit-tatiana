@@ -191,7 +191,7 @@ export function Pronunciation({target}:{target:string}){
   return <><PageHeader label={t("OUVE, REPETE, COMPARA")} title={t("Aprender a falar")} description={t("Pratica ao teu ritmo com um modelo alemão e gravações locais.")}/>
     <div className="panel practice-panel">
       <div className="practice-head"><span className="feature-icon lilac"><Mic size={24}/></span><div><h2>{t("Treino com a Anna")}</h2><p>{step+1} {t('de','von')} {options.length} · {t(item.topic)}</p></div>
-        {!supplied&&<select aria-label={t("Selecionar tema de pronúncia")} value={topic} disabled={continuous} onChange={event=>{setTopic(event.target.value);setStep(0)}}>{['cumprimentos','apresentação','aula','sons','horas','países','receção','serviços'].map(name=><option key={name} value={name}>{t(name)}</option>)}</select>}
+        {!supplied&&<select aria-label={t("Selecionar tema de pronúncia")} value={topic} disabled={continuous} onChange={event=>{stopAudio();setTopic(event.target.value);setStep(0)}}>{['cumprimentos','apresentação','aula','sons','horas','países','receção','serviços'].map(name=><option key={name} value={name}>{t(name)}</option>)}</select>}
       </div>
       <div className="model-expression"><h2 lang="de">{item.de}</h2>{prefs.translation&&<p lang="pt-PT">{item.pt}</p>}{prefs.ipa&&item.ipa&&<span className="phonetic">/{item.ipa}/{item.hint&&` · ${item.hint}`}</span>}
         <div className="actions"><Sound text={item.de} label={t("Ouvir o modelo")}/><Sound text={item.de} rate={0.65} label={t("Ouvir devagar")}/>{item.example&&<Sound text={item.example} label={t("Ouvir na frase")}/>}</div>
@@ -199,16 +199,23 @@ export function Pronunciation({target}:{target:string}){
       </div>
       <Recorder key={item.id} id={item.id} text={item.de} tip={item.note}/>
       <div className="practice-controls actions">
-        <button className="button outline" disabled={!step||continuous} onClick={()=>setStep(step-1)}><ChevronLeft size={17}/>{' '}{t("Anterior")}</button>
+        <button className="button outline" disabled={!step||continuous} onClick={()=>{stopAudio();setStep(step-1)}}><ChevronLeft size={17}/>{' '}{t("Anterior")}</button>
         <button className="button outline" onClick={()=>continuous?stop():void sequence()}><Play size={16}/>{continuous?t("Parar sequência"):t("Reprodução contínua")}</button>
         <button className="button primary" disabled={continuous} onClick={()=>{stopAudio();setStep((step+1)%options.length)}}>{t("Seguinte")}{' '}<ChevronRight size={18}/></button>
       </div>
     </div>
     <section className="panel standard-panel"><h2>{t("Sons que merecem atenção")}</h2>
-      <div className="chip-list">{soundGuides.map((item,i)=><button type="button" className={'button compact '+(i===activeSound?'primary':'outline')} key={item.label} onClick={()=>setActiveSound(i)}>{item.label}</button>)}</div>
+      <div className="chip-list">{soundGuides.map((item,i)=><button type="button" className={'button compact '+(i===activeSound?'primary':'outline')} key={item.label} onClick={()=>{stopAudio();setActiveSound(i)}}>{item.label}</button>)}</div>
       <div className="sound-guide">
         <div className="articulation"><MouthDiagram label={guide.label} variant={activeSound}/><b>{guide.ipa}</b></div>
-        <div><h3>{t(guide.label)}</h3><p>{t(guide.tip)}</p><div className="actions">{guide.words.map(word=><Sound key={word} text={word} label={word}/>)}</div></div>
+        <div>
+          <h3>{t(guide.label)}</h3><p>{t(guide.tip)}</p>
+          <div className="actions">
+            {'vowelModels' in guide?guide.vowelModels.map(({letters,word,sound})=>
+              <span className="vowel-example" key={word}><small>{letters} · [{sound}]</small><Sound text={word} label={word}/></span>):
+              guide.words.map(word=><Sound key={word} text={word} label={word}/>)}
+          </div>
+        </div>
       </div>
       {activeSound===2&&<SoundContrast onResult={(ok)=>log('sons-ch','compreensão oral',ok,'CH de ich e de Bach')}/>}
       <a href={href('laboratorio/sounds')} className="text-button">{t("Explorar o alfabeto e soletrar")}{' '}<ChevronRight size={17}/></a>

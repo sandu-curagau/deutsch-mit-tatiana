@@ -10,13 +10,16 @@ import { reading, sentenceCorrections } from '../src/data/reading'
 import { challengeThemes } from '../src/data/challenges'
 import { a2ExtraPractice, a2Questions, a2Units } from '../src/data/a2'
 import { duelCards, hotelScenes, mimeCards } from '../src/data/group-games'
+import { vowelPhonemes } from '../src/data/vowel-models'
 
 const clips=new Map<string,{key:string;text:string;spoken:string;voice:string}>()
 function add(text:string|undefined,voice='anna',spoken?:string) {
   if(!text?.trim())return
-  const key=audioKey(text,voice)
+  const word=text.normalize('NFC').trim()
+  const key=audioKey(word,voice)
   if(clips.has(key)&&clips.get(key)?.text!==text.trim())throw Error('Colisão de áudio para '+text)
-  const value=spoken??text.trim()
+  const phonemes=voice==='anna'?vowelPhonemes.get(word):undefined
+  const value=spoken??(phonemes?'[['+phonemes+']]':word)
   clips.set(key,{key,text:text.trim(),spoken:value,voice})
 }
 vocabulary.forEach(entry=>{

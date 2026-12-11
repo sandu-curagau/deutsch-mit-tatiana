@@ -197,7 +197,7 @@ export function SettingsPage(){
     <div className="panel standard-panel"><h2>{t('Cópia de segurança','Sicherung')}</h2>
       <p>{t('Guarda uma cópia para recuperares o mesmo perfil e progresso noutro navegador ou dispositivo.',
         'Speichere eine Sicherung, damit du dasselbe Profil und deinen Lernfortschritt in einem anderen Browser oder auf einem anderen Gerät wiederherstellen kannst.')}</p>
-      <div className="actions"><button className="button primary" onClick={exportFile}><ArrowDownToLine size={17}/>{' '}{t('Descarregar cópia de segurança','Sicherung herunterladen')}</button></div>
+      <div className="actions"><button className="button primary" onClick={exportFile}><ArrowDownToLine size={17}/>{' '}{t('Exportar progresso')}</button></div>
       <label className="field">{t("Escolher cópia em formato JSON")}<input type="file" accept=".json,application/json" disabled={restoring} onChange={async event=>{
         const input=event.currentTarget
         const file=input.files?.[0]

@@ -151,7 +151,7 @@ async function testChannel(channel){
     assert.equal(await page.locator('.history-list details').count(),1)
     await opened(page,'definicoes',routes.definicoes)
     const exported=page.waitForEvent('download')
-    await page.getByRole('button',{name:'Descarregar cópia de segurança'}).click()
+    await page.getByRole('button',{name:'Exportar progresso',exact:true}).click()
     const download=await exported
     const snapshot=JSON.parse(await readFile(await download.path(),'utf8'))
     assert.equal(snapshot.progress.history.length,1)

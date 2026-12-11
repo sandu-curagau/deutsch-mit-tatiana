@@ -228,7 +228,7 @@ try {
 
   await go(fresh,'definicoes')
   await heading(fresh,'Definições')
-  const backup=await downloadJson(fresh,'Descarregar cópia de segurança')
+  const backup=await downloadJson(fresh,'Exportar progresso')
   assert.equal(backup.json.profile.id,finished.json.studentId)
   const restoredContext=await newContext(browser)
   const restored=await restoredContext.newPage()

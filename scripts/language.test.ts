@@ -57,6 +57,19 @@ test('o vocabulário e as pistas distinguem os artigos e as flexões',()=>{
   assert(notesFor('hallo!')?.pages.length)
 })
 
+test('a escuta de «Como estás?» usa expressões sobre como alguém se sente',()=>{
+  const lesson=lessons.find(item=>item.id==='a1-2')!
+  const expressions=wordsForLesson(lesson)
+  const questions=buildQuestions([lesson],'listen',30)
+  assert.equal(questions.length,12)
+  assert(questions.some(question=>question.audio==='Wie geht es dir?'))
+  assert(questions.some(question=>question.audio==='Wie geht es Ihnen?'))
+  for(const question of questions){
+    assert(question.audio&&audioIndex.includes(audioKey(question.audio)))
+    assert(question.options?.every(option=>expressions.some(expression=>expression.pt===option)))
+  }
+})
+
 test('a pergunta A2 aceita orações causais com weil e da',()=>{
   const unit=a2Units.find(item=>item.id==='a2-gesundheit')!
   const question=a2Questions(unit)[2]

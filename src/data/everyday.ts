@@ -13,7 +13,7 @@ export type EverydayTask = Task & (
 )
 
 export const everydayTasks:Partial<Record<string,EverydayTask>>={
-  'a1-2':{
+  'a1-1':{
     kind:'form',
     title:['Preencher uma ficha de inscrição','Ein Anmeldeformular ausfüllen'],
     prompt:['Preenche a ficha do curso com os dados da Lina.', 'Fülle das Anmeldeformular mit Linas Angaben aus.'],
@@ -26,6 +26,15 @@ export const everydayTasks:Partial<Record<string,EverydayTask>>={
     model:'Mein Name ist Lina Keller. Ich wohne in Bonn. Meine Telefonnummer ist 0170 555 0142.',
     review:['«Vorname» é o nome próprio, «Nachname» é o apelido e «Wohnort» é a localidade onde a pessoa mora.',
       '„Vorname“ und „Nachname“ sind zwei verschiedene Angaben. Beim „Wohnort“ trägst du ein, wo die Person wohnt.'],
+  },
+  'a1-2':{
+    kind:'pair',
+    title:['Perguntar a um colega como está','Jemanden fragen, wie es ihm geht'],
+    prompt:['Pergunta a um colega como está. Ouve a resposta e diz como te sentes. Depois experimentem a mesma conversa com o tratamento formal.',
+      'Frag jemanden aus deinem Kurs, wie es ihm geht. Hör die Antwort an und sag, wie du dich fühlst. Führt das Gespräch dann noch einmal mit der höflichen Anrede „Sie“.'],
+    model:'A: Hallo, Lea! Wie geht es dir?\nB: Gut, danke. Und dir?\nA: Es geht. Ich bin heute ein bisschen müde.',
+    review:['Quando tratas alguém por tu, usa «Wie geht es dir?» e «Und dir?». Num contexto formal, usa «Wie geht es Ihnen?» e «Und Ihnen?».',
+      'Wenn du jemanden duzt, sagst du „Wie geht es dir?“ und „Und dir?“. Bei der höflichen Anrede sagst du „Wie geht es Ihnen?“ und „Und Ihnen?“.'],
   },
   'a1-4':{
     kind:'writing',

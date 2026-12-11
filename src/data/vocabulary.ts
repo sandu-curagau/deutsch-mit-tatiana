@@ -3,6 +3,9 @@ export type Entry = {
   article?: 'der' | 'die' | 'das'; plural?: string; note?: string; wordClass: string
 }
 
+const askingHow = `Wie geht es Ihnen?|Como está? (formal)
+Wie geht es dir?|Como estás? (informal)`
+
 const groups: Record<string,string> = {
 cumprimentos: `Hallo!|Olá!|haˈloː|ha-lô|Hallo, ich heiße Tatiana.|Olá, chamo-me Tatiana.|Entre conhecidos ou num contexto descontraído.
 Guten Morgen!|Bom dia!|ˈɡuːtn̩ ˈmɔʁɡn̩|gú-ten mór-guen|Guten Morgen, Frau Weber!|Bom dia, senhora Weber!|Cumprimento de manhã.
@@ -35,8 +38,7 @@ Wie alt sind Sie?|Que idade tem? (formal)
 Wie alt bist du?|Que idade tens? (informal)
 Welche Sprachen sprechen Sie?|Que línguas fala? (formal)
 Welche Sprachen sprichst du?|Que línguas falas? (informal)
-Wie geht es Ihnen?|Como está? (formal)
-Wie geht es dir?|Como estás? (informal)
+${askingHow}
 der Vorname/Vornamen|nome próprio|ˈfoːɐ̯ˌnaːmə|fôr-ná-me|Mein Vorname ist Tatiana.|O meu nome próprio é Tatiana.
 der Nachname/Nachnamen|apelido|ˈnaːxˌnaːmə|náakh-ná-me|Wie ist Ihr Nachname?|Qual é o seu apelido?
 der Beruf/Berufe|profissão|bəˈʁuːf|be-rúf|Was sind Sie von Beruf?|Qual é a sua profissão?
@@ -198,10 +200,15 @@ Ich stehe um sieben auf.|Levanto-me às sete.
 Am Montag arbeite ich.|Na segunda-feira, trabalho.
 Abends sehe ich fern.|À noite, vejo televisão.
 Ich gehe um elf ins Bett.|Vou para a cama às onze.`,
-'bem-estar': `Mir geht es gut.|Estou bem.
+'bem-estar': `${askingHow}
+Mir geht es gut.|Estou bem.
 Sehr gut, danke.|Muito bem, obrigada.
 Es geht.|Vai-se andando.
 Mir geht es nicht so gut.|Não estou lá muito bem.
+Ich bin heute müde.|Hoje estou cansado/a.
+Ich bin froh.|Estou contente.
+Mir geht es heute schlecht.|Hoje sinto-me mal.
+Mir geht es schon besser.|Já me sinto melhor.
 Und Ihnen?|E o senhor? / E a senhora?
 Und dir?|E tu?`,
 bebidas: `der Kaffee/Kaffees|café|ˈkafe|ká-fe|Ich trinke einen Kaffee.|Bebo um café.

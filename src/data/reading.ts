@@ -2,7 +2,7 @@ import type { Question } from '../questions'
 
 const texts = [
   ['1','Guten Tag! Mein Name ist Lina. Ich komme aus Österreich und wohne jetzt in Bonn. Ich spreche Deutsch und Italienisch.','De que país é a Lina?','Áustria','Alemanha','Itália','Ich komme aus Österreich indica a origem. Bonn é onde ela mora agora.'],
-  ['2','Hallo, Frau Hahn. Ihre Telefonnummer habe ich schon. Können Sie mir bitte noch Ihre E-Mail-Adresse geben?','Que contacto falta?','Endereço de correio eletrónico','Número de telefone','Morada','O interlocutor já tem o telefone (schon) e pede o endereço de correio eletrónico (noch).'],
+  ['2','Lina: Hallo, Ben! Wie geht es dir?\nBen: Gut, danke. Und dir?\nLina: Es geht. Ich bin heute müde.','Como se sente a Lina?','Está cansada','Está muito bem','Sente-se mal','«Ich bin heute müde» significa «Hoje estou cansada». É a Lina que diz isso.'],
   ['3','Zu verkaufen: ein Schreibtisch für fünfundvierzig Euro. Die Lampe kostet extra: zehn Euro. Abholung in der Gartenstraße.','Quanto custam a secretária e o candeeiro, juntos?','55 euros','45 euros','35 euros','Fünfundvierzig são 45 e zehn são 10. Extra indica um custo adicional.'],
   ['4','Der Deutschkurs beginnt heute nicht um halb neun. Wir treffen uns um neun Uhr fünfzehn im Raum drei.','A que horas começa hoje a aula?','09:15','08:30','09:50','O horário anterior é negado com nicht. A nova hora é neun Uhr fünfzehn.'],
   ['5','Für die Suppe brauche ich Kartoffeln, zwei Zwiebeln und einen Liter Wasser. Salz haben wir schon.','Qual é a quantidade de água?','Um litro','Dois litros','Meio litro','Einen Liter Wasser significa um litro de água. Zwei indica a quantidade de cebolas.'],
@@ -17,13 +17,13 @@ const texts = [
 
 export const reading = texts.map(([chapter,text,prompt,answer,wrong1,wrong2,explanation])=>({
   chapter:Number(chapter),question:{
-    id:'ler-'+chapter,skill:'vocabulário',prompt,stem:text,options:[answer,wrong1,wrong2],answer,explanation,reveal:text,
+    id:chapter==='2'?'ler-2-befinden':'ler-'+chapter,skill:'vocabulário',prompt,stem:text,options:[answer,wrong1,wrong2],answer,explanation,reveal:text,
   } satisfies Question,
 }))
 
 const corrections=[
   {chapter:1,wrong:'Ich Deutsch lerne.',answer:'Ich lerne Deutsch.',why:'Numa afirmação simples, o verbo conjugado vem em segundo lugar.'},
-  {chapter:2,wrong:'Sie trinken Tee.',prompt:'Transforma a afirmação numa pergunta neutra de sim ou não.',answer:'Trinken Sie Tee?',why:'O verbo vem em primeiro lugar na pergunta neutra de sim ou não.'},
+  {chapter:2,wrong:'Sie sind heute müde.',prompt:'Transforma a afirmação numa pergunta neutra de sim ou não.',answer:'Sind Sie heute müde?',why:'O verbo vem em primeiro lugar na pergunta neutra de sim ou não.'},
   {chapter:3,wrong:'Das ist ein Lampe.',answer:'Das ist eine Lampe.',why:'Lampe é feminino. Usa eine no nominativo.'},
   {chapter:4,wrong:'Ich aufstehe um sieben.',answer:'Ich stehe um sieben auf.',why:'A partícula do verbo separável aufstehen vai para o fim.'},
   {chapter:5,wrong:'Ich kaufe ein Apfel.',answer:'Ich kaufe einen Apfel.',why:'Apfel é masculino e é o objeto direto de kaufen. Usa einen no acusativo.'},
@@ -37,5 +37,5 @@ const corrections=[
 ]
 
 export const sentenceCorrections=corrections.map(({chapter,wrong,prompt,answer,why})=>({
-  chapter,question:{id:'corrigir-'+chapter,skill:'gramática',prompt:prompt??'Corrige a frase em alemão.',stem:wrong,answer,explanation:why,reveal:answer,exactCase:true} satisfies Question,
+  chapter,question:{id:chapter===2?'corrigir-2-befinden':'corrigir-'+chapter,skill:'gramática',prompt:prompt??'Corrige a frase em alemão.',stem:wrong,answer,explanation:why,reveal:answer,exactCase:true} satisfies Question,
 }))

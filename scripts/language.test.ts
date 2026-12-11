@@ -9,7 +9,7 @@ import { byId, notesFor, vocabulary, wordsForLesson } from '../src/curriculum'
 import { a2ExtraPractice, a2Questions, a2Units } from '../src/data/a2'
 import { everydayTasks } from '../src/data/everyday'
 import { audioKey } from '../src/audio-key'
-import { vowelModels } from '../src/data/vowel-models'
+import { pronunciationModels } from '../src/data/pronunciation-models'
 import audioIndex from '../public/audio/index.json'
 import { videos } from '../src/data/sources'
 import inventory from '../src/data/inventory.json'
@@ -93,9 +93,12 @@ test('os novos exercícios pertencem a aulas existentes e têm soluções e áud
     if(question.audio)assert(audioIndex.includes(audioKey(question.audio)))
   }
 })
-test('cada exemplo de vogais tem um áudio próprio acessível',()=>{
-  const keys=vowelModels.map(({word})=>audioKey(word))
-  assert.equal(new Set(keys).size,vowelModels.length)
+test('os nove grupos de pronúncia têm ficheiros para todos os exemplos',()=>{
+  const groups=Object.values(pronunciationModels)
+  const words=new Set(groups.flatMap(group=>group.map(example=>example.word)))
+  const keys=[...words].map(word=>audioKey(word))
+  assert.equal(groups.length,9)
+  assert.equal(new Set(keys).size,words.size)
   assert(keys.every(key=>audioIndex.includes(key)))
 })
 

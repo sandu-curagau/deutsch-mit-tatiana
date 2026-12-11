@@ -205,16 +205,14 @@ export function Pronunciation({target}:{target:string}){
       </div>
     </div>
     <section className="panel standard-panel"><h2>{t("Sons que merecem atenção")}</h2>
-      <div className="chip-list">{soundGuides.map((item,i)=><button type="button" className={'button compact '+(i===activeSound?'primary':'outline')} key={item.label} onClick={()=>{stopAudio();setActiveSound(i)}}>{item.label}</button>)}</div>
+      <div className="chip-list">{soundGuides.map((item,i)=><button type="button" aria-pressed={i===activeSound} className={'button compact '+(i===activeSound?'primary':'outline')} key={item.label} onClick={()=>{stopAudio();setActiveSound(i)}}>{t(item.label)}</button>)}</div>
       <div className="sound-guide">
-        <div className="articulation"><MouthDiagram label={guide.label} variant={activeSound}/><b>{guide.ipa}</b></div>
-        <div>
-          <h3>{t(guide.label)}</h3><p>{t(guide.tip)}</p>
-          <div className="actions">
-            {'vowelModels' in guide?guide.vowelModels.map(({letters,word,sound})=>
-              <span className="vowel-example" key={word}><small>{letters} · [{sound}]</small><Sound text={word} label={word}/></span>):
-              guide.words.map(word=><Sound key={word} text={word} label={word}/>)}
-          </div>
+        <h3>{t(guide.label)}</h3><p>{t(guide.tip)}</p>
+        <div className="actions">
+          {guide.examples.map(({focus,word,sound})=>
+            <div className="sound-example" key={word}>
+              <small>{t(focus)}{sound&&` · [${sound}]`}</small><Sound text={word} label={word}/>
+            </div>)}
         </div>
       </div>
       {activeSound===2&&<SoundContrast onResult={(ok)=>log('sons-ch','compreensão oral',ok,'CH de ich e de Bach')}/>}
@@ -222,19 +220,16 @@ export function Pronunciation({target}:{target:string}){
     </section>
   </>
 }
-function MouthDiagram({label,variant,back=false}:{label:string;variant:number;back?:boolean}){
+function MouthDiagram({label,back=false}:{label:string;back?:boolean}){
   const t=useT()
-  const raisedFront=variant===2&&!back||variant===4
-  const raisedBack=variant===2&&back
-  const tongue=raisedBack?'M22 58C43 63 56 50 65 34Q82 22 92 44L95 62H26Z':
-    raisedFront?'M22 60C35 60 38 38 49 34Q61 31 69 47L95 60L90 67H29Z':
-      'M22 58Q42 47 62 53Q77 57 95 59L90 67H29Z'
+  const tongue=back?'M22 58C43 63 56 50 65 34Q82 22 92 44L95 62H26Z':
+    'M22 60C35 60 38 38 49 34Q61 31 69 47L95 60L90 67H29Z'
   return <svg viewBox="0 0 128 90" role="img" aria-label={t(`Esquema da posição da boca · ${label}`,`Skizze zur Mundstellung · ${label}`)}>
     <path d="M22 34Q39 17 58 21Q73 22 82 32Q92 39 103 36L104 64 92 68H26L22 59 12 55 18 48 10 41Z" fill="#ffffff85"/>
     <path d="M22 34Q39 17 58 21Q73 22 82 32Q92 39 103 36M103 64Q95 76 80 74H38Q23 70 21 59" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
     <path d={tongue} fill="#b68de0" stroke="currentColor" strokeWidth="1.5"/>
     <path d="M10 41L22 35M12 55L22 59M24 37L24 44M25 51L25 56" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"/>
-    <circle cx={raisedBack?76:raisedFront?51:20} cy={raisedBack?30:raisedFront?30:47} r="3.5" fill="#9d541e"/>
+    <circle cx={back?76:51} cy={30} r="3.5" fill="#9d541e"/>
     <path d="M37 46H17M17 46l5-3M17 46l5 3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
   </svg>
 }
@@ -244,8 +239,8 @@ function SoundContrast({onResult}:{onResult:(ok:boolean)=>void}){
   const [answer,setAnswer]=useState<boolean|null>(null)
   return <div className="example"><h3>{t("Que tipo de CH ouves?")}</h3>
     <div className="articulation-pair">
-      <div className="articulation"><MouthDiagram label={t("CH de ich, língua mais à frente")} variant={2}/><small>{t("[ç] · língua à frente")}</small></div>
-      <div className="articulation"><MouthDiagram label={t("CH de Bach, dorso da língua mais atrás")} variant={2} back/><small>{t("[x] · língua atrás")}</small></div>
+      <div className="articulation"><MouthDiagram label={t("CH de ich, língua mais à frente")}/><small>{t("[ç] · língua à frente")}</small></div>
+      <div className="articulation"><MouthDiagram label={t("CH de Bach, dorso da língua mais atrás")} back/><small>{t("[x] · língua atrás")}</small></div>
     </div>
     <div className="actions"><Sound text={word} label={t("Ouvir o som")}/>{['CH de ich','CH de Bach'].map((type,i)=><button key={type} className="button outline compact" disabled={answer!==null} onClick={()=>{const ok=(i===0)===['ich','Licht'].includes(word);setAnswer(ok);onResult(ok)}}>{type}</button>)}</div>
     {answer!==null&&<><Feedback ok={answer}><p>{t("A palavra era")}{' '}<b lang="de">{word}</b>. O {['ich','Licht'].includes(word)?t("ich-Laut [ç] forma-se mais à frente."):t("ach-Laut [x] forma-se mais atrás.")}</p></Feedback><button className="text-button" onClick={()=>{setWord(shuffle(['ich','Bach','Licht','Nacht'].filter(item=>item!==word))[0]);setAnswer(null)}}>{t("Experimentar outro som")}{' '}<ArrowRight size={16}/></button></>}

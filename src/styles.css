@@ -493,11 +493,11 @@ details > p { margin-top: 8px; color: var(--muted); }
 .recording-check { background: var(--hover); padding: 10px; border-radius: 9px; }
 .recording-check p,.recording .hint { font-size: 13px; }
 .practice-controls { border-top: 1px solid var(--border); padding-top: 11px; }
-.sound-guide { display: grid; grid-template-columns: 154px 1fr; gap: 14px; align-items: center; background: var(--hover); padding: 15px; border-radius: 10px; }
-.vowel-example { display: grid; justify-items: start; gap: 3px; }
-.vowel-example small { color: var(--muted); }
+.sound-guide { display: grid; gap: 8px; background: var(--hover); padding: 15px; border-radius: 10px; }
+.sound-guide .actions { row-gap: 13px; }
+.sound-example { display: grid; justify-items: start; gap: 3px; }
+.sound-example small { color: var(--muted); }
 .articulation { display: grid; place-items: center; align-content: center; color: var(--lilac-ink); background: var(--lilac-soft); border-radius: 10px; height: 122px; text-align: center; }
-.articulation b { padding: 2px 4px 5px; font-size: 13px; }
 .articulation svg { width: min(111px,90%); height: 76px; }
 .articulation-pair { display: grid; grid-template-columns: repeat(2,minmax(0,142px)); gap: 7px; }
 .notice,.lesson-picker { margin-bottom: 12px; }
@@ -650,7 +650,6 @@ details > p { margin-top: 8px; color: var(--muted); }
   .practice-head { grid-template-columns: auto 1fr; }
   .practice-head select { grid-column: span 2; }
   .card-grid,.quiz-options,.number-list { grid-template-columns: 1fr; }
-  .sound-guide { grid-template-columns: 1fr; }
   .articulation { min-height: 100px; height: auto; }
   .lesson-row { grid-template-columns: auto 1fr auto; gap: 8px; padding: 10px; }
   .lesson-meta { display: none; }

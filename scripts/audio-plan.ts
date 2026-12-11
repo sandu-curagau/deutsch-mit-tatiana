@@ -10,7 +10,7 @@ import { reading, sentenceCorrections } from '../src/data/reading'
 import { challengeThemes } from '../src/data/challenges'
 import { a2ExtraPractice, a2Questions, a2Units } from '../src/data/a2'
 import { duelCards, hotelScenes, mimeCards } from '../src/data/group-games'
-import { vowelPhonemes } from '../src/data/vowel-models'
+import { pronunciationPhonemes } from '../src/data/pronunciation-models'
 
 const clips=new Map<string,{key:string;text:string;spoken:string;voice:string}>()
 function add(text:string|undefined,voice='anna',spoken?:string) {
@@ -18,7 +18,7 @@ function add(text:string|undefined,voice='anna',spoken?:string) {
   const word=text.normalize('NFC').trim()
   const key=audioKey(word,voice)
   if(clips.has(key)&&clips.get(key)?.text!==text.trim())throw Error('Colisão de áudio para '+text)
-  const phonemes=voice==='anna'?vowelPhonemes.get(word):undefined
+  const phonemes=voice==='anna'?pronunciationPhonemes.get(word):undefined
   const value=spoken??(phonemes?'[['+phonemes+']]':word)
   clips.set(key,{key,text:text.trim(),spoken:value,voice})
 }
@@ -46,7 +46,7 @@ alphabet.forEach(([letter,,ex,,ex2])=>{
   add(ex)
   add(ex2)
 })
-soundGuides.forEach(guide=>guide.words.forEach(word=>add(word)))
+soundGuides.forEach(guide=>guide.examples.forEach(({word})=>add(word)))
 states.forEach(([state,capital,cities])=>{add(state);add(capital);cities.split(', ').forEach(city=>add(city))})
 countries.forEach(country=>{
   add(country.de)

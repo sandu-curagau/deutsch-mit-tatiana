@@ -1,5 +1,5 @@
 import { makeEntry } from './vocabulary'
-import { vowelModels } from './vowel-models'
+import { pronunciationModels, type PronunciationExample } from './pronunciation-models'
 
 export const alphabet = [
   ['A','aː','Abend','A longo em Abend; curto em Apfel.','Apfel'],
@@ -34,14 +34,14 @@ export const alphabet = [
   ['ß','ɛsˈt͡sɛt','Straße','Eszett representa s surdo. Aparece depois de vogal longa ou ditongo.','Fuß'],
 ] as const
 export const alphabetVocabulary = alphabet.map(([letter,ipa,ex,tip])=>makeEntry('alfabeto',`${letter}|letra ${letter}|${ipa}||${ex}||${tip}`))
-export const soundGuides = [
-  {label:'W, V, J e Y',ipa:'[v] · [f] · [j]',tip:'No W, encosta os dentes ao lábio inferior e usa voz. Em Vater, deixa passar só o ar. Em ja, a língua sobe como para um i breve.',words:['Wasser','Vater','Vase','ja','Yoga','typisch']},
-  {label:'Z, SCH, SP e ST',ipa:'[t͡s] · [ʃ] · [ʃp] · [ʃt]',tip:'No Z, junta um t e um s. SCH aproxima-se do ch de chuva. No início de spielen e Straße, ouve ch antes de p ou t.',words:['Zug','Schule','spielen','Straße']},
-  {label:'CH de ich e de Bach',ipa:'[ç] · [x]',tip:'Para ich, aproxima a parte da frente da língua do palato duro e sopra sem voz. Para Bach, recua o dorso da língua em direção ao céu da boca mais atrás.',words:['ich','Bach','Licht','Nacht']},
-  {label:'EI, IE, EU, ÄU e AU',ipa:'[aɪ̯] · [iː] · [ɔɪ̯] · [aʊ̯]',tip:'EI começa com a aberto e desliza para i. IE soa como um i longo. EU e ÄU partilham o mesmo som. Em AU, passa de a para u.',words:vowelModels.map(example=>example.word),vowelModels},
-  {label:'Ä, Ö e Ü',ipa:'[ɛ] · [øː] · [yː]',tip:'Abre o e em Äpfel. Em schön e Tür, arredonda os lábios sem puxar a língua para trás.',words:['Äpfel','schön','Tür','Bett','Beet']},
-  {label:'Vogais longas e curtas',ipa:'[ɛ] · [eː] · [ɪ] · [iː]',tip:'Compara Bett e Beet. Além da duração, a boca abre mais no e curto. Mantém a vogal longa sem a transformar em ditongo.',words:['Bett','Beet','bitten','bieten']},
-  {label:'Consoantes e final das palavras',ipa:'[t] · [p] · [k] · [s]',tip:'No fim de Rad ou Tag, perde-se a vibração do d ou do g. No plural Räder, volta a ouvir-se d. Em Straße, a letra ß é um s surdo.',words:['Rad','Rat','Räder','Tag','Tage','Straße','Fuß']},
-  {label:'Acento e entoação',ipa:'[ˈ] · ↗ · ↘',tip:'Procura a sílaba mais forte. Numa pergunta de sim ou não, a voz pode subir no fim. Numa afirmação ou numa pergunta com Welche, é comum descer.',words:['Entschuldigung','Guten Morgen!','Die Tasche ist blau.','Ist die Tasche blau?','Welche Farbe hat die Tasche?']},
-  {label:'H, R e grupos de consoantes',ipa:'[h] · [ʁ] · [p͡f] · [ks]',tip:'O h inicial é um sopro. Antes de vogal, o r pode formar-se atrás, junto à úvula. Em Apfel, ouve p a passar rapidamente a f.',words:['Hotel','Regen','Apfel','Taxi','Station','Bäckerei','verstehen']},
+export const soundGuides:readonly {label:string;tip:string;examples:readonly PronunciationExample[]}[] = [
+  {label:'W, V, J e Y',tip:'W soa a [v]. V soa a [f] em Vater e a [v] em Vase. Ouve o mesmo [j] no início de ja e Yoga. Em typisch, Y é uma vogal, com o som de um Ü longo.',examples:pronunciationModels.spelling},
+  {label:'Z, SCH, SP e ST',tip:'No Z, junta um t e um s. SCH aproxima-se do ch de chuva. No início de spielen e Straße, ouve ch antes de p ou t.',examples:pronunciationModels.sibilants},
+  {label:'CH de ich e de Bach',tip:'Para ich, aproxima a parte da frente da língua do palato duro e sopra sem voz. Para Bach, recua o dorso da língua em direção ao céu da boca mais atrás.',examples:pronunciationModels.ch},
+  {label:'EI, IE, EU, ÄU e AU',tip:'EI começa com a aberto e desliza para i. IE soa como um i longo. EU e ÄU partilham o mesmo som. Em AU, passa de a para u.',examples:pronunciationModels.vowelCombinations},
+  {label:'Ä, Ö e Ü',tip:'Abre o e em Äpfel. Em schön e Tür, arredonda os lábios sem puxar a língua para trás.',examples:pronunciationModels.umlauts},
+  {label:'Vogais longas e curtas',tip:'Compara Bett com Beet e bitten com bieten. Em cada par, ouve a diferença na duração e na qualidade da vogal.',examples:pronunciationModels.vowelLength},
+  {label:'Consoantes e final das palavras',tip:'No fim de Rad, Tag e Lob, ouves [t], [k] e [p]. Compara com Räder, Tage e loben. Em Straße e Fuß, ß soa a [s].',examples:pronunciationModels.finalConsonants},
+  {label:'Acento e entoação',tip:'Ouve a sílaba mais forte em Entschuldigung. Depois compara a melodia da afirmação com a das duas perguntas.',examples:pronunciationModels.intonation},
+  {label:'H, R e grupos de consoantes',tip:'Ouve o sopro inicial de Hotel e o R inicial de Regen. Em Apfel e Taxi, presta atenção a como se juntam os sons de PF e X.',examples:pronunciationModels.clusters},
 ] as const
